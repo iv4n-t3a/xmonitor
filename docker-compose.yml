@@ -4,18 +4,12 @@ services:
     container_name: xmonitor-exporter
     restart: unless-stopped
     environment:
-      # The subscription itself: base64 encoded list of newline separated
-      # xray links (vless://, vmess://, ss://, trojan://). Plain text works too.
-      SUBSCRIPTION_URL: "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAZXhhbXBsZS5jb206NDQzP2VuY3J5cHRpb249bm9uZSZzZWN1cml0eT10bHMmdHlwZT10Y3AjcHJveHktb25lCnZtZXNzOi8vZDM0MmQxMWUtZDQyNC00NTgzLWIzNmUtNTI0YWIxZjBhZmE0QGV4YW1wbGUub3JnOjg0NDMjcHJveHktdHdv"
+      SUBSCRIPTION_URL: "TODO"
     ports:
-      # Bound to host loopback only — remove "127.0.0.1:" to expose the
-      # metrics endpoint on all host interfaces (e.g. for remote Prometheus).
       - "127.0.0.1:9102:9102"
     cap_add:
-      # For the GRE errspan MTU test (raw ICMP socket). Harmless redundancy
-      # with the file capability set in the Dockerfile, required if you
-      # cap_drop the default set.
-      - NET_RAW
+      - SYS_ADMIN
+      - NET_ADMIN
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9102/metrics"]
       interval: 30s
