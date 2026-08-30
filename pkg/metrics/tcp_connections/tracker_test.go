@@ -1,4 +1,4 @@
-package passive
+package tcp_connections
 
 import (
 	"testing"
@@ -40,11 +40,11 @@ func TestTracker_OldestHalfOfTrackedConnectionsIsPrunnedIfCountReachesLimit(t *t
 	tracker := NewTracker()
 	base := time.Unix(2000, 0)
 
-	conns := make([]TCPConnInfo, config.PassiveMaxSeenConns+100)
-	for i := 0; i < config.PassiveMaxSeenConns+100; i++ {
+	conns := make([]TCPConnInfo, config.TCPMaxSeenConns+100)
+	for i := 0; i < config.TCPMaxSeenConns+100; i++ {
 		conns[i] = TCPConnInfo{State: "FIN_WAIT1", Inode: uint64(i)}
 	}
 
 	ages := tracker.Update(base, conns)
-	require.Less(t, len(ages), config.PassiveMaxSeenConns)
+	require.Less(t, len(ages), config.TCPMaxSeenConns)
 }

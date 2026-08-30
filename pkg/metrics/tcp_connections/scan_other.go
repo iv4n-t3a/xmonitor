@@ -1,6 +1,6 @@
 //go:build !linux
 
-package passive
+package tcp_connections
 
 import (
 	"errors"

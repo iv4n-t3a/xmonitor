@@ -1,15 +1,14 @@
-package subscription_test
+package subscription
 
 import (
 	"encoding/base64"
 	"testing"
 
-	"github.com/iv4n-t3a/xmonitor/pkg/subscription"
 	"github.com/stretchr/testify/require"
 )
 
 func TestParse_Empty(t *testing.T) {
-	links, err := subscription.GetUrlsFromSubscription("")
+	links, err := decodeBase64Subscription("")
 	require.NoError(t, err)
 	require.Equal(t, []string{}, links)
 }
@@ -24,7 +23,7 @@ func TestBase64LinksList_DecodeVariants(t *testing.T) {
 
 	for name, encoded := range tests {
 		t.Run(name, func(t *testing.T) {
-			links, err := subscription.GetUrlsFromSubscription(encoded)
+			links, err := decodeBase64Subscription(encoded)
 			require.NoError(t, err)
 			require.Equal(t, []string{
 				"vless://uuid-1@example.com:443#one",

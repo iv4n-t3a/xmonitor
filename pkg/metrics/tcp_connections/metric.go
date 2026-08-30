@@ -1,34 +1,36 @@
-package passive
+package tcp_connections
 
 import (
 	"context"
 	"time"
 
-	"github.com/iv4n-t3a/xmonitor/pkg/link"
-	"github.com/iv4n-t3a/xmonitor/pkg/probe"
+	"github.com/iv4n-t3a/xmonitor/pkg/metrics"
+	"github.com/iv4n-t3a/xmonitor/pkg/proxy/link"
 )
 
-type Checker struct {
+type Metric struct {
 	tracker Tracker
+	proxy   link.ProxyMetadata
 }
 
-func NewChecker() *Checker {
-	return &Checker{
+func NewMetric(proxy link.ProxyMetadata) *Metric {
+	return &Metric{
 		tracker: *NewTracker(),
+		proxy:   link.ProxyMetadata{},
 	}
 }
 
-func (c *Checker) ProbeProxy(ctx context.Context, md link.ProxyMetadata) ([]probe.Sample, error) {
+func (c *Metric) Collect(ctx context.Context) ([]metrics.Sample, error) {
 	conns, err := Scan()
 	if err != nil {
 		return nil, err
 	}
 
-	return c.makeSamples(time.Now(), conns, md), nil
+	return c.makeSamples(time.Now(), conns, c.proxy), nil
 }
 
-func (c *Checker) makeSamples(round time.Time, conns []TCPConnInfo, md link.ProxyMetadata) []probe.Sample {
-	result := []probe.Sample{}
+func (c *Metric) makeSamples(round time.Time, conns []TCPConnInfo, md link.ProxyMetadata) []metrics.Sample {
+	result := []metrics.Sample{}
 	ages := c.tracker.Update(round, conns)
 	counts := make(map[string]int)
 
@@ -45,7 +47,7 @@ func (c *Checker) makeSamples(round time.Time, conns []TCPConnInfo, md link.Prox
 		}
 
 		result = append(result,
-			probe.Sample{
+			metrics.Sample{
 				Metric: "xmonitor_tcp_send_queue_bytes",
 				Labels: connLabels,
 				Value:  float64(conn.SendQ),
@@ -54,7 +56,7 @@ func (c *Checker) makeSamples(round time.Time, conns []TCPConnInfo, md link.Prox
 
 		if age, ok := ages[conn.Inode]; ok {
 			result = append(result,
-				probe.Sample{
+				metrics.Sample{
 					Metric: "xmonitor_tcp_finwait1_age_seconds",
 					Labels: connLabels,
 					Value:  age.Seconds(),
@@ -65,7 +67,7 @@ func (c *Checker) makeSamples(round time.Time, conns []TCPConnInfo, md link.Prox
 
 	for state, count := range counts {
 		result = append(result,
-			probe.Sample{
+			metrics.Sample{
 				Metric: "xmonitor_tcp_connections",
 				Labels: map[string]string{"state": state},
 				Value:  float64(count),

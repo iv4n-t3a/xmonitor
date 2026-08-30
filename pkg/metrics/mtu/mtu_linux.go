@@ -1,12 +1,14 @@
 //go:build linux
 
-package gre
+package mtu
 
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
 	"os"
+	"slices"
 	"syscall"
 	"time"
 
@@ -29,43 +31,44 @@ const (
 	defaultEchoTimeout = 2 * time.Second
 )
 
-// runGRETest pings target with DF-set ICMP echoes for each size (payload =
-// size minus the IP+ICMP header overhead, so the full IP packet is `size`
-// bytes) and returns per-size pass results. A size passes if at least one of
-// its echo requests gets a matching reply - the same semantics as
-// `ping -M do -s $((size-28)) -c 2 -W 2`.
-func runGRETest(ctx context.Context, target string, sizes []int, attempts int, timeout time.Duration) (map[int]bool, error) {
+func findMTU(ctx context.Context, target string, sizes []int, attempts int, timeout time.Duration) (int, error) {
 	if attempts < 1 {
 		attempts = 1
 	}
 
 	dst := net.ParseIP(target)
 	if dst == nil {
-		return nil, fmt.Errorf("gre test: target %q is not an IP address", target)
+		return 0, fmt.Errorf("mtu probe: target %q is not an IP address", target)
 	}
 
 	conn, err := createIcmpSocketWithDisabledFragmentation()
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	defer conn.Close()
 
-	results := make(map[int]bool, len(sizes))
+	slices.Sort(sizes)
+
 	for _, size := range sizes {
-		for attempt := 0; attempt < attempts && !results[size]; attempt++ {
+		passed := false
+		for attempt := range attempts {
 			attemptCtx, cancel := context.WithTimeout(ctx, timeout)
 			err := pingOnce(conn, attemptCtx, dst, size)
 			cancel()
 			if err == nil {
-				results[size] = true
+				passed = true
+				break
+			} else {
+				slog.Info("Mtu test failed", "mtu", size, "attempt", attempt, "error", err)
 			}
 		}
-		if !results[size] {
-			results[size] = false
+
+		if !passed {
+			return size, nil
 		}
 	}
 
-	return results, nil
+	return sizes[len(sizes)-1], nil
 }
 
 func createIcmpSocketWithDisabledFragmentation() (net.PacketConn, error) {

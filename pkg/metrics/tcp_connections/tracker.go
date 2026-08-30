@@ -1,4 +1,4 @@
-package passive
+package tcp_connections
 
 import (
 	"sort"
@@ -59,7 +59,7 @@ func (t *Tracker) Update(round time.Time, conns []TCPConnInfo) map[uint64]time.D
 }
 
 func (t *Tracker) dropOldestHalfOfTrackedConnections() {
-	if len(t.inodeToFirstSeenInFinWaitTime) <= config.PassiveMaxSeenConns {
+	if len(t.inodeToFirstSeenInFinWaitTime) <= config.TCPMaxSeenConns {
 		return
 	}
 

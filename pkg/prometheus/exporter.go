@@ -10,7 +10,7 @@ import (
 
 	"github.com/iv4n-t3a/xmonitor/config"
 	"github.com/iv4n-t3a/xmonitor/pkg/ipc"
-	"github.com/iv4n-t3a/xmonitor/pkg/probe"
+	"github.com/iv4n-t3a/xmonitor/pkg/metrics"
 )
 
 type Exporter struct {
@@ -22,7 +22,7 @@ type Exporter struct {
 func NewExporter(consumer *ipc.Consumer) *Exporter {
 	return &Exporter{
 		reg:      promclient.NewRegistry(),
-    metrics:  make(map[string]*promclient.GaugeVec),
+		metrics:  make(map[string]*promclient.GaugeVec),
 		consumer: consumer,
 	}
 }
@@ -48,39 +48,39 @@ func (e *Exporter) Run(ctx context.Context) {
 }
 
 func (e *Exporter) collectNextSample(ctx context.Context) error {
-	var sample probe.Sample
+	var sample metrics.Sample
 
 	if err := e.consumer.PollNextMessage(&sample, ctx); err != nil {
 		return err
 	}
 
-  labelNames := collectLabelNames(sample)
+	labelNames := collectLabelNames(sample)
 
-  vec, err := e.getOrRegisterMetric(sample.Metric, labelNames)
+	vec, err := e.getOrRegisterMetric(sample.Metric, labelNames)
 
-  if err != nil {
-    return err
-  }
+	if err != nil {
+		return err
+	}
 
-  vec.With(sample.Labels).Add(sample.Value)
+	vec.With(sample.Labels).Add(sample.Value)
 
 	return nil
 }
 
 func (e *Exporter) getOrRegisterMetric(metric string, labelNames []string) (*promclient.GaugeVec, error) {
-  if err := e.registerMetricIfNeeded(metric, labelNames); err != nil {
-    return nil, err
-  }
+	if err := e.registerMetricIfNeeded(metric, labelNames); err != nil {
+		return nil, err
+	}
 
-  return e.metrics[metric], nil
+	return e.metrics[metric], nil
 }
 
 func (e *Exporter) registerMetricIfNeeded(metric string, labelNames []string) error {
-  if !e.isRegistredMetric(metric) {
-    return e.registerMetric(metric, labelNames)
-  }
+	if !e.isRegistredMetric(metric) {
+		return e.registerMetric(metric, labelNames)
+	}
 
-  return nil
+	return nil
 }
 
 func (e *Exporter) isRegistredMetric(metric string) bool {
@@ -101,7 +101,7 @@ func (e *Exporter) registerMetric(metric string, labelNames []string) error {
 	return nil
 }
 
-func collectLabelNames(sample probe.Sample) []string {
+func collectLabelNames(sample metrics.Sample) []string {
 	labels := []string{}
 
 	for label := range sample.Labels {

@@ -35,24 +35,24 @@ func (p *Producer) Send(v any) error {
 		return errors.New("Producer closed")
 	}
 
-  data, err := json.Marshal(v)
+	data, err := json.Marshal(v)
 
-  if err != nil {
-    return err
-  }
+	if err != nil {
+		return err
+	}
 	if _, err := p.buf.Write(data); err != nil {
 		return err
 	}
 	if err := p.buf.WriteByte('\n'); err != nil {
 		return err
 	}
-  return nil
+	return nil
 }
 
 func (p *Producer) Flush() error {
-  p.mu.Lock()
-  defer p.mu.Unlock()
-  return p.buf.Flush()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.buf.Flush()
 }
 
 func (p *Producer) Close() error {

@@ -1,21 +1,21 @@
-package passive
+package tcp_connections
 
 import (
 	"context"
 	"testing"
 	"time"
 
-	"github.com/iv4n-t3a/xmonitor/pkg/link"
-	"github.com/iv4n-t3a/xmonitor/pkg/probe"
+	"github.com/iv4n-t3a/xmonitor/pkg/metrics"
+	"github.com/iv4n-t3a/xmonitor/pkg/proxy/link"
 	"github.com/stretchr/testify/require"
 )
 
-func samplesListToMap(samples []probe.Sample) map[string][]probe.Sample {
-	metricToSamples := make(map[string][]probe.Sample)
+func samplesListToMap(samples []metrics.Sample) map[string][]metrics.Sample {
+	metricToSamples := make(map[string][]metrics.Sample)
 
 	for _, sample := range samples {
 		if metricToSamples[sample.Metric] == nil {
-			metricToSamples[sample.Metric] = []probe.Sample{sample}
+			metricToSamples[sample.Metric] = []metrics.Sample{sample}
 		} else {
 			metricToSamples[sample.Metric] = append(metricToSamples[sample.Metric], sample)
 		}
@@ -24,7 +24,7 @@ func samplesListToMap(samples []probe.Sample) map[string][]probe.Sample {
 	return metricToSamples
 }
 
-func makeSamples(checker *Checker, round time.Time, cons []TCPConnInfo) map[string][]probe.Sample {
+func makeSamples(checker *Metric, round time.Time, cons []TCPConnInfo) map[string][]metrics.Sample {
 	samples := checker.makeSamples(round, cons, link.ProxyMetadata{
 		RemoteIp:      "203.0.113.1",
 		RemotePort:    "443",
@@ -33,8 +33,14 @@ func makeSamples(checker *Checker, round time.Time, cons []TCPConnInfo) map[stri
 	return samplesListToMap(samples)
 }
 
-func TestChecker_makeSamples(t *testing.T) {
-	checker := NewChecker()
+func TestMetric_makeSamples(t *testing.T) {
+	checker := NewMetric(
+		link.ProxyMetadata{
+			RemoteIp:      "203.0.113.1",
+			RemotePort:    "443",
+			RemoteAddress: "203.0.113.1:443",
+		},
+	)
 
 	conns := []TCPConnInfo{
 		{Local: "192.0.2.2:55555", Remote: "203.0.113.1:443", State: "ESTABLISHED", SendQ: 0, Inode: 1},
@@ -80,10 +86,16 @@ func TestChecker_makeSamples(t *testing.T) {
 	require.Empty(t, result["xmonitor_tcp_connections"])
 }
 
-func TestChecker_CheckerUnsupportedOrProbeNotFailing(t *testing.T) {
-	checker := NewChecker()
+func TestMetric_MetricUnsupportedOrProbeNotFailing(t *testing.T) {
+	checker := NewMetric(
+		link.ProxyMetadata{
+			RemoteIp:      "203.0.113.1",
+			RemotePort:    "443",
+			RemoteAddress: "203.0.113.1:443",
+		},
+	)
 
-	result, err := checker.ProbeProxy(context.Background(), link.ProxyMetadata{})
+	result, err := checker.Collect(context.Background())
 	if err != nil {
 		require.ErrorContains(t, err, "unsupported")
 		require.Nil(t, result)

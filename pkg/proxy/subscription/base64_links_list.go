@@ -8,9 +8,9 @@ import (
 func decodeBase64Subscription(url string) ([]string, error) {
 	raw, err := base64.StdEncoding.DecodeString(url)
 
-  if err != nil {
-    return nil, err
-  }
+	if err != nil {
+		return nil, err
+	}
 
 	lines := strings.Split(string(raw), "\n")
 	links := make([]string, 0, len(lines))
@@ -25,4 +25,3 @@ func decodeBase64Subscription(url string) ([]string, error) {
 
 	return links, nil
 }
-

@@ -1,4 +1,4 @@
-package prometheus
+package metrics
 
 import (
 	"context"
@@ -10,26 +10,25 @@ import (
 
 	"github.com/iv4n-t3a/xmonitor/config"
 	"github.com/iv4n-t3a/xmonitor/pkg/ipc"
-	"github.com/iv4n-t3a/xmonitor/pkg/link"
-	"github.com/iv4n-t3a/xmonitor/pkg/probe"
+	"github.com/iv4n-t3a/xmonitor/pkg/proxy/link"
 )
 
-type ClientExporter struct {
+type Collector struct {
 	proxy        link.ProxyMetadata
-	checkers     []probe.ClientChecker
+	checkers     []Metric
 	roundRunning atomic.Bool
 	producer     *ipc.Producer
 }
 
-func NewClientExporter(p link.ProxyMetadata, checkers []probe.ClientChecker, producer *ipc.Producer) *ClientExporter {
-	return &ClientExporter{
+func NewCollector(p link.ProxyMetadata, checkers []Metric, producer *ipc.Producer) *Collector {
+	return &Collector{
 		proxy:    p,
 		checkers: checkers,
 		producer: producer,
 	}
 }
 
-func (e *ClientExporter) Run(ctx context.Context) {
+func (e *Collector) Run(ctx context.Context) {
 	e.CollectOnce(ctx)
 
 	ticker := time.NewTicker(config.CollectInterval)
@@ -45,7 +44,7 @@ func (e *ClientExporter) Run(ctx context.Context) {
 	}
 }
 
-func (e *ClientExporter) CollectOnce(ctx context.Context) {
+func (e *Collector) CollectOnce(ctx context.Context) {
 	if !e.roundRunning.CompareAndSwap(false, true) {
 		slog.Warn("collection round skipped: previous round still running", "proxy", e.proxy.RemoteAddress)
 		return
@@ -61,9 +60,9 @@ func (e *ClientExporter) CollectOnce(ctx context.Context) {
 
 	for _, checker := range e.checkers {
 		checkers_wg.Add(1)
-		go func(checker probe.ClientChecker) {
+		go func(checker Metric) {
 			defer checkers_wg.Done()
-			e.runChecker(roundCtx, checker)
+			e.runMetric(roundCtx, checker)
 		}(checker)
 	}
 
@@ -76,23 +75,23 @@ func (e *ClientExporter) CollectOnce(ctx context.Context) {
 	slog.Info("Collection round finished", "proxy", e.proxy.RemoteAddress)
 }
 
-func (e *ClientExporter) runChecker(ctx context.Context, checker probe.ClientChecker) {
-	result, err := checker.ProbeProxy(ctx, e.proxy)
+func (e *Collector) runMetric(ctx context.Context, checker Metric) {
+	result, err := checker.Collect(ctx)
 
 	if err != nil {
-		slog.Error("Checker failed", "checker", fmt.Sprintf("%T", checker), "error", err)
+		slog.Error("Metric failed", "checker", fmt.Sprintf("%T", checker), "error", err)
 		return
 	}
 
-	slog.Info("Checker finished", "checker", fmt.Sprintf("%T", checker), "proxy", e.proxy.RemoteAddress, "samples", len(result))
+	slog.Info("Metric finished", "checker", fmt.Sprintf("%T", checker), "proxy", e.proxy.RemoteAddress, "samples", len(result))
 
 	e.pushSamples(result, proxyLabels(e.proxy))
 }
 
-func (e *ClientExporter) pushSamples(samples []probe.Sample, additionalLabels map[string]string) {
+func (e *Collector) pushSamples(samples []Sample, additionalLabels map[string]string) {
 	for _, sample := range samples {
 		e.pushSample(
-			probe.Sample{
+			Sample{
 				Metric: sample.Metric,
 				Value:  sample.Value,
 				Labels: mergeLabels(sample.Labels, additionalLabels),
@@ -101,7 +100,7 @@ func (e *ClientExporter) pushSamples(samples []probe.Sample, additionalLabels ma
 	}
 }
 
-func (e *ClientExporter) pushSample(sample probe.Sample) {
+func (e *Collector) pushSample(sample Sample) {
 	if err := e.producer.Send(sample); err != nil {
 		slog.Error("Failed to send sample", "error", err)
 	}

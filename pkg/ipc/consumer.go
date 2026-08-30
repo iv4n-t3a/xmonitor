@@ -68,8 +68,8 @@ func (c *Consumer) PollNextMessage(v any, ctx context.Context) error {
 				return err
 			}
 			return nil
-    case <-ctx.Done():
-      return ctx.Err()
+		case <-ctx.Done():
+			return ctx.Err()
 		}
 	}
 }

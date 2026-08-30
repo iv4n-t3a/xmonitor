@@ -12,4 +12,3 @@ type Proxy interface {
 func NewProxy(link string) (Proxy, error) {
 	return newXrayProxy(link)
 }
-

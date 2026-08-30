@@ -17,14 +17,14 @@ import (
 
 	"github.com/iv4n-t3a/xmonitor/config"
 	"github.com/iv4n-t3a/xmonitor/pkg/ipc"
-	"github.com/iv4n-t3a/xmonitor/pkg/link"
-	"github.com/iv4n-t3a/xmonitor/pkg/probe"
-	"github.com/iv4n-t3a/xmonitor/pkg/probe/gre"
-	"github.com/iv4n-t3a/xmonitor/pkg/probe/passive"
-	"github.com/iv4n-t3a/xmonitor/pkg/probe/ping"
+	"github.com/iv4n-t3a/xmonitor/pkg/metrics"
+	"github.com/iv4n-t3a/xmonitor/pkg/metrics/mtu"
+	"github.com/iv4n-t3a/xmonitor/pkg/metrics/tcp_connections"
+	"github.com/iv4n-t3a/xmonitor/pkg/metrics/healthcheck"
 	"github.com/iv4n-t3a/xmonitor/pkg/prometheus"
-	"github.com/iv4n-t3a/xmonitor/pkg/proxy"
-	"github.com/iv4n-t3a/xmonitor/pkg/subscription"
+	"github.com/iv4n-t3a/xmonitor/pkg/proxy/client"
+	"github.com/iv4n-t3a/xmonitor/pkg/proxy/link"
+	"github.com/iv4n-t3a/xmonitor/pkg/proxy/subscription"
 	"github.com/vishvananda/netlink"
 	"go.abhg.dev/log/silog"
 	"golang.org/x/sys/unix"
@@ -89,10 +89,10 @@ func masterMain() {
 func slaveExporterMain(url string) {
 	initLogHandlerWithPreffix("[slave-client-exporter]")
 
-  if err := setupPdeathsig(); err != nil {
+	if err := setupPdeathsig(); err != nil {
 		slog.Error("Failed to setup pdeathsig", "error", err)
 		os.Exit(1)
-  }
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -125,7 +125,7 @@ func slaveExporterMain(url string) {
 	p.Connect()
 	defer p.Disconnect(context.TODO())
 
-	exp := prometheus.NewClientExporter(*md, createCheckers(), producer)
+	exp := metrics.NewCollector(*md, createMetrics(*md), producer)
 	exp.Run(ctx)
 }
 
@@ -157,10 +157,10 @@ func setupPdeathsig() error {
 		uintptr(syscall.SIGTERM),
 		0,
 	)
-  if errno != 0 {
-    return fmt.Errorf("PRCTL failed, errno=%d", errno)
-  }
-  return nil
+	if errno != 0 {
+		return fmt.Errorf("PRCTL failed, errno=%d", errno)
+	}
+	return nil
 }
 
 func unshareAndInitNetworkNamespace() error {
@@ -188,17 +188,17 @@ func unshareAndInitNetworkNamespace() error {
 	return nil
 }
 
-func createCheckers() []probe.ClientChecker {
-	var checkers []probe.ClientChecker
+func createMetrics(md link.ProxyMetadata) []metrics.Metric {
+	var checkers []metrics.Metric
 
-	if config.EnablePingChecker {
-		checkers = append(checkers, ping.NewChecker(config.PingURL))
+	if config.EnableHealthcheckMetric {
+		checkers = append(checkers, healtcheck.NewMetric(config.HealthcheckURL))
 	}
-	if config.EnableGREChecker {
-		checkers = append(checkers, gre.NewChecker())
+	if config.EnableMTUMetric {
+		checkers = append(checkers, mtu.NewMetric())
 	}
-	if config.EnablePassiveChecker {
-		checkers = append(checkers, passive.NewChecker())
+	if config.EnableTCPConnectionsMetrics {
+		checkers = append(checkers, tcp_connections.NewMetric(md))
 	}
 
 	return checkers
@@ -210,11 +210,11 @@ func initLogHandlerWithPreffix(preffix string) {
 }
 
 func getSocketPath() string {
-  runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
+	runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
 
-  if runtimeDir == "" {
-    runtimeDir = "/tmp"
-  }
+	if runtimeDir == "" {
+		runtimeDir = "/tmp"
+	}
 
-  return fmt.Sprintf("%s/xmonitor.sock", runtimeDir)
+	return fmt.Sprintf("%s/xmonitor.sock", runtimeDir)
 }
