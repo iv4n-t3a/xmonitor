@@ -22,5 +22,6 @@ func parseXrayLink(link string) (*ProxyMetadata, error) {
 		Link:          link,
 		Protocol:      config.Protocol,
 		Id:            config.ID,
+    Name:          config.ServiceName,
 	}, nil
 }

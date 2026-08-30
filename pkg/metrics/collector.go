@@ -108,10 +108,10 @@ func (e *Collector) pushSample(sample Sample) {
 
 func proxyLabels(m link.ProxyMetadata) map[string]string {
 	return map[string]string{
-		"proxy_ip":   m.RemoteIp,
-		"proxy_port": m.RemotePort,
-		"protocol":   m.Protocol,
-		"id":         m.Id,
+		"proxy_address": m.RemoteAddress,
+		"proxy_port":    m.RemotePort,
+		"protocol":      m.Protocol,
+		"stable_id":     m.Id,
 	}
 }
 

@@ -33,8 +33,8 @@ func (c *Metric) Collect(ctx context.Context) ([]metrics.Sample, error) {
 	labels := map[string]string{"metrics_url": c.metricsUrl}
 
 	result := []metrics.Sample{
-		{Metric: "xmonitor_proxy_status", Value: value, Labels: labels},
-		{Metric: "xmonitor_proxy_latency_ms", Value: latencyValue, Labels: labels},
+		{Metric: "xmonitor_healthcheck_status", Value: value, Labels: labels},
+		{Metric: "xmonitor_healthcheck_latency_ms", Value: latencyValue, Labels: labels},
 	}
 
 	return result, nil

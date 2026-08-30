@@ -48,7 +48,7 @@ func (c *Metric) makeSamples(round time.Time, conns []TCPConnInfo, md link.Proxy
 
 		result = append(result,
 			metrics.Sample{
-				Metric: "xmonitor_tcp_send_queue_bytes",
+				Metric: "xmonitor_tcp_connections_send_queue_bytes",
 				Labels: connLabels,
 				Value:  float64(conn.SendQ),
 			},
@@ -57,7 +57,7 @@ func (c *Metric) makeSamples(round time.Time, conns []TCPConnInfo, md link.Proxy
 		if age, ok := ages[conn.Inode]; ok {
 			result = append(result,
 				metrics.Sample{
-					Metric: "xmonitor_tcp_finwait1_age_seconds",
+					Metric: "xmonitor_tcp_connections_finwait1_age_seconds",
 					Labels: connLabels,
 					Value:  age.Seconds(),
 				},

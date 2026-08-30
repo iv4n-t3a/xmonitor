@@ -7,6 +7,7 @@ type ProxyMetadata struct {
 	Link          string
 	Protocol      string
 	Id            string
+  Name          string
 }
 
 func ParseLink(link string) (*ProxyMetadata, error) {
