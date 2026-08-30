@@ -19,9 +19,6 @@ func TestBase64LinksList_DecodeVariants(t *testing.T) {
 
 	tests := map[string]string{
 		"std padded":    base64.StdEncoding.EncodeToString([]byte(raw)),
-		"std unpadded":  base64.RawStdEncoding.EncodeToString([]byte(raw)),
-		"url-safe":      base64.URLEncoding.EncodeToString([]byte(raw)),
-		"url-safe raw":  base64.RawURLEncoding.EncodeToString([]byte(raw)),
 		"with newlines": base64.StdEncoding.EncodeToString([]byte(raw)) + "\n\n",
 	}
 

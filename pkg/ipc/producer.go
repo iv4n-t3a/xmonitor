@@ -50,6 +50,8 @@ func (p *Producer) Send(v any) error {
 }
 
 func (p *Producer) Flush() error {
+  p.mu.Lock()
+  defer p.mu.Unlock()
   return p.buf.Flush()
 }
 

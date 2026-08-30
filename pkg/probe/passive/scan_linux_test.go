@@ -1,12 +1,11 @@
 //go:build linux
 
-package passive_test
+package passive
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/iv4n-t3a/xmonitor/pkg/probe/passive"
 	"github.com/stretchr/testify/require"
 )
 
@@ -17,11 +16,11 @@ const procTCP4Fixture = `  sl  local_address rem_address   st tx_queue rx_queue 
 `
 
 func TestParseProcTCP_IPv4(t *testing.T) {
-	conns, err := passive.ParseProcTCP(strings.NewReader(procTCP4Fixture))
+	conns, err := ParseProcTCP(strings.NewReader(procTCP4Fixture))
 	require.NoError(t, err)
 	require.Len(t, conns, 3)
 
-	require.Equal(t, passive.TCPConnInfo{
+	require.Equal(t, TCPConnInfo{
 		Local:  "127.0.0.1:443",
 		Remote: "127.0.0.2:53",
 		State:  "ESTABLISHED",
@@ -29,7 +28,7 @@ func TestParseProcTCP_IPv4(t *testing.T) {
 		Inode:  424242,
 	}, conns[0])
 
-	require.Equal(t, passive.TCPConnInfo{
+	require.Equal(t, TCPConnInfo{
 		Local:  "127.0.0.1:444",
 		Remote: "127.0.0.1:8080",
 		State:  "FIN_WAIT1",
@@ -46,7 +45,7 @@ const procTCP6Fixture = `  sl  local_address                         remote_addr
 `
 
 func TestParseProcTCP_IPv6(t *testing.T) {
-	conns, err := passive.ParseProcTCP(strings.NewReader(procTCP6Fixture))
+	conns, err := ParseProcTCP(strings.NewReader(procTCP6Fixture))
 	require.NoError(t, err)
 	require.Len(t, conns, 1)
 
@@ -55,7 +54,7 @@ func TestParseProcTCP_IPv6(t *testing.T) {
 }
 
 func TestParseProcTCP_Garbage(t *testing.T) {
-	conns, err := passive.ParseProcTCP(strings.NewReader("not a proc table at all\n"))
+	conns, err := ParseProcTCP(strings.NewReader("not a proc table at all\n"))
 	require.NoError(t, err)
 	require.Empty(t, conns)
 }

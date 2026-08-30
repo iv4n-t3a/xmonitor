@@ -8,9 +8,6 @@ import (
 	"github.com/iv4n-t3a/xmonitor/pkg/probe"
 )
 
-// Checker is the passive TCP monitoring probe: it scans the kernel socket
-// table and reports per-state connection counts, per-connection Send-Q values
-// and FIN-WAIT-1 ages.
 type Checker struct {
 	tracker Tracker
 }

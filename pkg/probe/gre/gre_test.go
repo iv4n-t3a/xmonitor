@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/iv4n-t3a/xmonitor/pkg/probe/gre"
-	"github.com/iv4n-t3a/xmonitor/pkg/proxy"
+	"github.com/iv4n-t3a/xmonitor/pkg/link"
 	"github.com/stretchr/testify/require"
 )
 
@@ -61,6 +61,6 @@ func TestGRETestResult(t *testing.T) {
 
 func TestChecker_ProbeUnsupportedForProxyWithoutInterface(t *testing.T) {
 	checker := gre.NewChecker()
-	_, err := checker.ProbeProxy(context.Background(), proxy.ProxyMetadata{})
+	_, err := checker.ProbeProxy(context.Background(), link.ProxyMetadata{})
 	require.Errorf(t, err, "gre probe unavailable: Gre test is unsupported for proxy without interface")
 }

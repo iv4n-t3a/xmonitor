@@ -57,19 +57,6 @@ func Listen(path string) (*Consumer, error) {
 	return c, nil
 }
 
-func (c *Consumer) PollMessages() [][]byte {
-	msgs := [][]byte{}
-
-	for {
-		select {
-		case msg := <-c.msgs:
-			msgs = append(msgs, msg)
-		default:
-			return msgs
-		}
-	}
-}
-
 func (c *Consumer) PollNextMessage(v any, ctx context.Context) error {
 	for {
 		select {
