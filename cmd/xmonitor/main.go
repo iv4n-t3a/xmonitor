@@ -7,10 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"syscall"
 	"time"
@@ -21,13 +19,12 @@ import (
 	"github.com/iv4n-t3a/xmonitor/pkg/metrics/healthcheck"
 	"github.com/iv4n-t3a/xmonitor/pkg/metrics/mtu"
 	"github.com/iv4n-t3a/xmonitor/pkg/metrics/tcp_connections"
+	"github.com/iv4n-t3a/xmonitor/pkg/netns"
 	"github.com/iv4n-t3a/xmonitor/pkg/prometheus"
 	"github.com/iv4n-t3a/xmonitor/pkg/proxy/client"
 	"github.com/iv4n-t3a/xmonitor/pkg/proxy/link"
 	"github.com/iv4n-t3a/xmonitor/pkg/proxy/subscription"
-	"github.com/vishvananda/netlink"
 	"go.abhg.dev/log/silog"
-	"golang.org/x/sys/unix"
 )
 
 func main() {
@@ -52,7 +49,10 @@ func masterMain() {
 	}
 	defer consumer.Close()
 
-	if err := spawnSlavesForLinksInSubscription(os.Getenv("SUBSCRIPTION_URL")); err != nil {
+	nsTracker := netns.NewNetNSTracker()
+	defer nsTracker.CloseAll()
+
+	if err := spawnSlavesForLinksInSubscription(os.Getenv("SUBSCRIPTION_URL"), nsTracker); err != nil {
 		slog.Error("Failed to spawn childs", "error", err)
 		os.Exit(1)
 	}
@@ -116,12 +116,6 @@ func slaveExporterMain(url string) {
 	}
 	defer producer.Close()
 
-	err = unshareAndInitNetworkNamespace()
-	if err != nil {
-		slog.Error("Failed to init network namespace", "error", err)
-		os.Exit(1)
-	}
-
 	p.Connect()
 	defer p.Disconnect(context.TODO())
 
@@ -129,7 +123,7 @@ func slaveExporterMain(url string) {
 	exp.Run(ctx)
 }
 
-func spawnSlavesForLinksInSubscription(url string) error {
+func spawnSlavesForLinksInSubscription(url string, nsTracker *netns.NetNSTracker) error {
 	links, err := subscription.GetUrlsFromSubscription(url)
 	if err != nil {
 		slog.Error("Failed to parse subscription", "error", err)
@@ -139,11 +133,23 @@ func spawnSlavesForLinksInSubscription(url string) error {
 
 	for _, link := range links {
 		slog.Info("Spawning new slave-client-exporter", "link", link)
-		cmd := exec.Command(os.Args[0], "slave-client-exporter", link)
+
+		ns, err := nsTracker.NewTrackedNetNS()
+		if err != nil {
+			slog.Error("Failed to create network namespace", "link", link, "error", err)
+			continue
+		}
+
+		cmd := ns.Command(os.Args[0], "slave-client-exporter", link)
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
+
 		if err := cmd.Start(); err != nil {
 			slog.Error("Failed to spawn slave-client-exporter", "link", link, "error", err)
+			if err := nsTracker.Close(ns); err != nil {
+				slog.Error("Failed to close network namespace", "error", err)
+			}
+			continue
 		}
 	}
 
@@ -160,31 +166,6 @@ func setupPdeathsig() error {
 	if errno != 0 {
 		return fmt.Errorf("PRCTL failed, errno=%d", errno)
 	}
-	return nil
-}
-
-func unshareAndInitNetworkNamespace() error {
-	if err := unix.Unshare(unix.CLONE_NEWNET); err != nil {
-		return err
-	}
-
-	link, err := netlink.LinkByName("lo")
-	if err != nil {
-		slog.Error("Failed to get loopback interface", "error", err)
-		return fmt.Errorf("Failed to get loopback interface: %w", err)
-	}
-
-	if link.Attrs().Flags&net.FlagUp != 0 {
-		slog.Info("Loopback interface is already up")
-		return nil
-	}
-
-	if err := netlink.LinkSetUp(link); err != nil {
-		slog.Error("Failed to bring loopback interface up", "error", err)
-		return fmt.Errorf("Failed to bring loopback up: %w", err)
-	}
-
-	slog.Info("Loopback interface successfully brought up")
 	return nil
 }
 

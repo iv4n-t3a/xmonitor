@@ -2,7 +2,7 @@ package healtcheck
 
 import (
 	"context"
-	"log/slog"
+	"io"
 	"net/http"
 	"time"
 
@@ -14,23 +14,27 @@ type Metric struct {
 }
 
 func NewMetric(metricsUrl string) *Metric {
-	return &Metric{}
+	return &Metric{metricsUrl: metricsUrl}
 }
 
 func (c *Metric) Collect(ctx context.Context) ([]metrics.Sample, error) {
 	start := time.Now()
 
-	_, err := http.Get(c.metricsUrl)
+	resp, err := http.Get(c.metricsUrl)
 
 	value := 1.0
 	latencyValue := float64(time.Since(start).Milliseconds())
 
+	labels := map[string]string{"metrics_url": c.metricsUrl, "error": "", "ip": ""}
+
 	if err != nil {
 		value = 0.0
-		slog.Debug("check failed", "url", c.metricsUrl, "error", err)
+		labels["error"] = err.Error()
+	} else {
+		if bytes, err := io.ReadAll(resp.Body); err == nil {
+			labels["ip"] = string(bytes)
+		}
 	}
-
-	labels := map[string]string{"metrics_url": c.metricsUrl}
 
 	result := []metrics.Sample{
 		{Metric: "xmonitor_healthcheck_status", Value: value, Labels: labels},

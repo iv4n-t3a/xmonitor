@@ -7,9 +7,9 @@ type ProxyMetadata struct {
 	Link          string
 	Protocol      string
 	Id            string
-  Name          string
+	Name          string
 }
 
 func ParseLink(link string) (*ProxyMetadata, error) {
-  return parseXrayLink(link)
+	return parseXrayLink(link)
 }

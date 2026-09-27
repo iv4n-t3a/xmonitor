@@ -34,7 +34,7 @@ var (
 		"xmonitor_tcp_connections_finwait1_age_seconds": "Seconds a connection to the proxy server has been stuck in FIN_WAIT1.",
 	}
 
-	HealthcheckURL = "https://www.api.ipify.org"
+	HealthcheckURL = "https://api.ipify.org"
 
 	MTUProbeTimeout  = 2 * time.Second
 	MTUProbeAttempts = 2
