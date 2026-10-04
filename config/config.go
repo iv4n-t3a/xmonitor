@@ -36,6 +36,8 @@ var (
 
 	HealthcheckURL = "https://api.ipify.org"
 
+	Nameservers = []string{"1.1.1.1", "8.8.8.8"}
+
 	MTUProbeTimeout  = 2 * time.Second
 	MTUProbeAttempts = 2
 	MTUProbeTarget   = "1.1.1.1"

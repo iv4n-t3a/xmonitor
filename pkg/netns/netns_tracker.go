@@ -3,29 +3,37 @@
 package netns
 
 import (
+	"crypto/rand"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net"
 	"slices"
 	"sync"
+	"sync/atomic"
 )
 
-// NetNSTracker tracks the network namespaces a process has created so they
-// can all be released at once on shutdown.
 type NetNSTracker struct {
+	subnetSeq atomic.Uint32
+
 	slavesMu sync.Mutex
 	slavesNs []*NetNS
 }
 
-// NewNetNSTracker returns a tracker for namespaces created with
-// NewTrackedNetNS.
 func NewNetNSTracker() *NetNSTracker {
-	return &NetNSTracker{}
+	t := &NetNSTracker{}
+	seed := make([]byte, 1)
+	if _, err := rand.Read(seed); err != nil {
+		panic(fmt.Sprintf("netns: seed subnet allocation: %v", err))
+	}
+	t.subnetSeq.Store(uint32(seed[0]) + 1)
+	return t
 }
 
-// NewTrackedNetNS creates a network namespace and starts tracking it; it is
-// released by Close or CloseAll.
-func (t *NetNSTracker) NewTrackedNetNS() (*NetNS, error) {
-	ns, err := newNS()
+func (t *NetNSTracker) CreateAndConfigureNetNS() (*NetNS, error) {
+	hostIP, guestIP, subnet := t.allocSubnet()
+
+	ns, err := createAndConfigureNs(subnet, hostIP, guestIP)
 
 	if err != nil {
 		return nil, err
@@ -35,14 +43,20 @@ func (t *NetNSTracker) NewTrackedNetNS() (*NetNS, error) {
 	return ns, nil
 }
 
-// Close untracks the namespace and releases its resources. It is a no-op if
-// the namespace was already closed.
+func (t *NetNSTracker) allocSubnet() (hostIP, guestIP net.IP, subnet *net.IPNet) {
+	n := t.subnetSeq.Add(1) % 256
+	subnet = &net.IPNet{
+		IP:   net.IPv4(10, 201, byte(n), 0),
+		Mask: net.CIDRMask(24, 32),
+	}
+	return net.IPv4(10, 201, byte(n), 1), net.IPv4(10, 201, byte(n), 2), subnet
+}
+
 func (t *NetNSTracker) Close(ns *NetNS) error {
 	t.untrackNetNS(ns)
 	return ns.Close()
 }
 
-// CloseAll releases every tracked namespace.
 func (t *NetNSTracker) CloseAll() error {
 	t.slavesMu.Lock()
 	nss := t.slavesNs

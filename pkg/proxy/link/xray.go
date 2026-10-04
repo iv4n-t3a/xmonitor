@@ -7,16 +7,6 @@ import (
 )
 
 func parseXrayLink(link string) (*ProxyMetadata, error) {
-	return &ProxyMetadata{
-		RemoteIp:      "127.0.0.1",
-		RemotePort:    "443",
-		RemoteAddress: "127.0.0.1:443",
-		Link:          link,
-		Protocol:      "vless",
-		Id:            "id",
-		Name:          "name",
-	}, nil
-
 	protocol, err := xray_knife_pkg.NewAutomaticCore(false, true).CreateProtocol(link)
 
 	if err != nil {

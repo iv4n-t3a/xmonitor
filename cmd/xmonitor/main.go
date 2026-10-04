@@ -27,6 +27,8 @@ import (
 	"go.abhg.dev/log/silog"
 )
 
+const self = "/proc/self/exe"
+
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "slave-client-exporter" {
 		link := os.Args[2]
@@ -134,13 +136,13 @@ func spawnSlavesForLinksInSubscription(url string, nsTracker *netns.NetNSTracker
 	for _, link := range links {
 		slog.Info("Spawning new slave-client-exporter", "link", link)
 
-		ns, err := nsTracker.NewTrackedNetNS()
+		ns, err := nsTracker.CreateAndConfigureNetNS()
 		if err != nil {
 			slog.Error("Failed to create network namespace", "link", link, "error", err)
 			continue
 		}
 
-		cmd := ns.Command(os.Args[0], "slave-client-exporter", link)
+		cmd := ns.Command(self, "slave-client-exporter", link)
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 

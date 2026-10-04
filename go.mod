@@ -5,7 +5,6 @@ go 1.26
 require (
 	github.com/goxray/tun v0.0.9
 	github.com/lilendian0x00/xray-knife/v3 v3.27.64
-	github.com/miekg/dns v1.1.70
 	github.com/prometheus-community/pro-bing v0.9.1
 	github.com/prometheus/client_golang v1.24.1
 	github.com/sagernet/nftables v0.3.0-beta.4
@@ -67,6 +66,7 @@ require (
 	github.com/mdlayher/socket v0.4.1 // indirect
 	github.com/metacubex/tfo-go v0.0.0-20241006021335-daedaf0ca7aa // indirect
 	github.com/mholt/acmez v1.2.0 // indirect
+	github.com/miekg/dns v1.1.70 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/ooni/go-libtor v1.1.8 // indirect
