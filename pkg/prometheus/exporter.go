@@ -62,7 +62,7 @@ func (e *Exporter) collectNextSample(ctx context.Context) error {
 		return err
 	}
 
-	vec.With(sample.Labels).Add(sample.Value)
+	vec.With(sample.Labels).Set(sample.Value)
 
 	return nil
 }

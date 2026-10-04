@@ -2,6 +2,7 @@ package tcp_connections
 
 import (
 	"context"
+	"net"
 	"time"
 
 	"github.com/iv4n-t3a/xmonitor/pkg/metrics"
@@ -16,7 +17,7 @@ type Metric struct {
 func NewMetric(proxy link.ProxyMetadata) *Metric {
 	return &Metric{
 		tracker: *NewTracker(),
-		proxy:   link.ProxyMetadata{},
+		proxy:   proxy,
 	}
 }
 
@@ -43,7 +44,7 @@ func (c *Metric) makeSamples(round time.Time, conns []TCPConnInfo, md link.Proxy
 
 		connLabels := map[string]string{
 			"state": conn.State,
-			"local": conn.Local,
+			"local": localIP(conn.Local),
 		}
 
 		result = append(result,
@@ -76,4 +77,13 @@ func (c *Metric) makeSamples(round time.Time, conns []TCPConnInfo, md link.Proxy
 	}
 
 	return result
+}
+
+func localIP(addr string) string {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return addr
+	}
+
+	return host
 }

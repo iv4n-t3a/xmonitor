@@ -45,7 +45,7 @@ func TestMetric_makeSamples(t *testing.T) {
 	conns := []TCPConnInfo{
 		{Local: "192.0.2.2:55555", Remote: "203.0.113.1:443", State: "ESTABLISHED", SendQ: 0, Inode: 1},
 		{Local: "192.0.2.2:55556", Remote: "203.0.113.1:443", State: "FIN_WAIT1", SendQ: 42, Inode: 2},
-		{Local: "192.0.2.2:55557", Remote: "203.0.113.1:443", State: "FIN_WAIT1", SendQ: 10, Inode: 3},
+		{Local: "192.0.2.3:55557", Remote: "203.0.113.1:443", State: "FIN_WAIT1", SendQ: 10, Inode: 3},
 		{Local: "192.0.2.2:55558", Remote: "203.0.113.3:80", State: "ESTABLISHED", SendQ: 0, Inode: 4}, // wrong remote
 		{Local: "192.0.2.2:55559", Remote: "203.0.113.3:8443", State: "FIN_WAIT1", SendQ: 0, Inode: 5}, // wrong remote
 	}
@@ -62,27 +62,27 @@ func TestMetric_makeSamples(t *testing.T) {
 	require.Equal(t, 1.0, per_state_results["ESTABLISHED"])
 	require.Equal(t, 2.0, per_state_results["FIN_WAIT1"])
 
-	require.Len(t, result["xmonitor_tcp_send_queue_bytes"], 3)
+	require.Len(t, result["xmonitor_tcp_connections_send_queue_bytes"], 3)
 	sendQ := map[string]float64{}
-	for _, s := range result["xmonitor_tcp_send_queue_bytes"] {
+	for _, s := range result["xmonitor_tcp_connections_send_queue_bytes"] {
 		require.Len(t, s.Labels, 2)
 		sendQ[s.Labels["state"]+":"+s.Labels["local"]] = s.Value
 	}
-	require.Equal(t, 0.0, sendQ["ESTABLISHED:192.0.2.2:55555"])
-	require.Equal(t, 42.0, sendQ["FIN_WAIT1:192.0.2.2:55556"])
-	require.Equal(t, 0.0, sendQ["ESTABLISHED:192.0.2.2:55557"])
+	require.Equal(t, 0.0, sendQ["ESTABLISHED:192.0.2.2"])
+	require.Equal(t, 42.0, sendQ["FIN_WAIT1:192.0.2.2"])
+	require.Equal(t, 10.0, sendQ["FIN_WAIT1:192.0.2.3"])
 
-	require.Len(t, result["xmonitor_tcp_finwait1_age_seconds"], 2)
-	require.Equal(t, 0.0, result["xmonitor_tcp_finwait1_age_seconds"][0].Value)
-	require.Equal(t, 0.0, result["xmonitor_tcp_finwait1_age_seconds"][1].Value)
+	require.Len(t, result["xmonitor_tcp_connections_finwait1_age_seconds"], 2)
+	require.Equal(t, 0.0, result["xmonitor_tcp_connections_finwait1_age_seconds"][0].Value)
+	require.Equal(t, 0.0, result["xmonitor_tcp_connections_finwait1_age_seconds"][1].Value)
 
 	result = makeSamples(checker, round.Add(30*time.Second), conns)
-	require.Equal(t, 30.0, result["xmonitor_tcp_finwait1_age_seconds"][0].Value)
-	require.Equal(t, 30.0, result["xmonitor_tcp_finwait1_age_seconds"][1].Value)
+	require.Equal(t, 30.0, result["xmonitor_tcp_connections_finwait1_age_seconds"][0].Value)
+	require.Equal(t, 30.0, result["xmonitor_tcp_connections_finwait1_age_seconds"][1].Value)
 
 	result = makeSamples(checker, round.Add(60*time.Second), []TCPConnInfo{})
-	require.Empty(t, result["xmonitor_tcp_send_queue_bytes"])
-	require.Empty(t, result["xmonitor_tcp_finwait1_age_seconds"])
+	require.Empty(t, result["xmonitor_tcp_connections_send_queue_bytes"])
+	require.Empty(t, result["xmonitor_tcp_connections_finwait1_age_seconds"])
 	require.Empty(t, result["xmonitor_tcp_connections"])
 }
 
