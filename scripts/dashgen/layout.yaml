@@ -1,0 +1,45 @@
+# XMonitor dashboard layout.
+#
+# Rows are rendered top to bottom. Each row is either:
+#   common    — one row for all proxies; series are distinguished by labels
+#   per_proxy — one row per proxy link from the subscription
+#
+# Panel lists: counters (how many proxies/series report `op`), statuses
+# (OK/FAIL only) and timelines (timeseries). A counter entry is either a
+# metric name or a mapping with `metric`, optional `title`, optional `op`
+# and optional `thresholds` (a list of `{color, value?}` Grafana steps).
+# Unknown metric names are skipped with a warning.
+
+title: XMonitor
+
+rows:
+  overview:
+    type: common
+    name: Overview
+    counters:
+      - metric: xmonitor_healthcheck_status
+        title: Up proxies
+      - metric: xmonitor_healthcheck_status
+        title: Down proxies
+        op: 0
+        thresholds:
+          - color: green
+          - color: red
+            value: 1
+    timelines:
+      - xmonitor_healthcheck_status
+      - xmonitor_healthcheck_latency_ms
+      - xmonitor_mtu
+
+  proxy:
+    type: per_proxy
+    name: Proxy
+    collapsed: true
+    statuses:
+      - xmonitor_healthcheck_status
+    timelines:
+      - xmonitor_healthcheck_status
+      - xmonitor_healthcheck_latency_ms
+      - xmonitor_mtu
+      - xmonitor_tcp_connections_finwait1_age_seconds
+      - xmonitor_tcp_connections_send_queue_bytes
