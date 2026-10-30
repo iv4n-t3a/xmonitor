@@ -124,4 +124,4 @@ The first size that fails is exported in `xmonitor_mtu
 
 - https://github.com/xtls/xray-core
 - https://github.com/lilendian0x00/xray-knife
-- https://github.com/goxray/tun
+- https://github.com/goxray/tun (client flow ported into `pkg/proxy/client/xray`)

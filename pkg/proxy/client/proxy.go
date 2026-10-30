@@ -1,7 +1,11 @@
+//go:build linux
+
 package proxy
 
 import (
 	"context"
+
+	"github.com/iv4n-t3a/xmonitor/pkg/proxy/client/xray"
 )
 
 type Proxy interface {
@@ -10,5 +14,5 @@ type Proxy interface {
 }
 
 func NewProxy(link string) (Proxy, error) {
-	return newXrayProxy(link)
+	return xray.New(link)
 }

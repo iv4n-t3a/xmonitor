@@ -3,13 +3,17 @@ package link
 import (
 	"fmt"
 
-	xray_knife_pkg "github.com/lilendian0x00/xray-knife/v3/pkg"
+	xray_knife_core "github.com/lilendian0x00/xray-knife/v11/pkg/core"
 )
 
 func parseXrayLink(link string) (*ProxyMetadata, error) {
-	protocol, err := xray_knife_pkg.NewAutomaticCore(false, true).CreateProtocol(link)
+	protocol, err := xray_knife_core.NewAutomaticCore(false, true).CreateProtocol(link)
 
 	if err != nil {
+		return nil, fmt.Errorf("Xray-knife error: %w", err)
+	}
+
+	if err := protocol.Parse(); err != nil {
 		return nil, fmt.Errorf("Xray-knife error: %w", err)
 	}
 
