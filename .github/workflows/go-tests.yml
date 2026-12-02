@@ -1,0 +1,46 @@
+name: Go tests
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - "scripts/**"
+      - "tests/**"
+      - "**.md"
+      - ".github/workflows/scripts-tests.yml"
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: go-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+
+      - name: go vet
+        run: go vet ./...
+
+      # Root is needed for the netns tests (they self-skip otherwise).
+      # Pass the runner user's module/build caches through so they are reused.
+      - name: Run tests
+        run: |
+          sudo env \
+            "PATH=$PATH" \
+            "GOMODCACHE=$HOME/go/pkg/mod" \
+            "GOCACHE=$HOME/.cache/go-build" \
+            go test -v -race ./...
