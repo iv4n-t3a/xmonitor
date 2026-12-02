@@ -66,3 +66,12 @@ report `op`, default 1), `statuses` (OK/FAIL only) and `timelines`
 list of `{color, value?}` Grafana steps). Unknown metric names are
 skipped with a warning.
 
+## Development
+
+Run the test suite:
+
+```sh
+pip install -r requirements.txt
+python -m pytest
+```
+

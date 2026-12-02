@@ -22,24 +22,34 @@ func (c *Metric) Collect(ctx context.Context) ([]metrics.Sample, error) {
 
 	resp, err := http.Get(c.metricsUrl)
 
-	value := 1.0
-	latencyValue := float64(time.Since(start).Milliseconds())
-
-	labels := map[string]string{"metrics_url": c.metricsUrl, "error": "", "ip": ""}
+	statusValue := 1.0
+	ip := ""
+	errMsg := ""
 
 	if err != nil {
-		value = 0.0
-		labels["error"] = err.Error()
+		statusValue = 0.0
+		errMsg = err.Error()
 	} else {
-		if bytes, err := io.ReadAll(resp.Body); err == nil {
-			labels["ip"] = string(bytes)
+		bytes, readErr := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if readErr != nil {
+			statusValue = 0.0
+			errMsg = readErr.Error()
+		} else {
+			ip = string(bytes)
 		}
 	}
 
-	result := []metrics.Sample{
-		{Metric: "xmonitor_healthcheck_status", Value: value, Labels: labels},
-		{Metric: "xmonitor_healthcheck_latency_ms", Value: latencyValue, Labels: labels},
+	stableLabels := map[string]string{"metrics_url": c.metricsUrl}
+	infoLabels := map[string]string{
+		"metrics_url": c.metricsUrl,
+		"ip":          ip,
+		"error":       errMsg,
 	}
 
-	return result, nil
+	return []metrics.Sample{
+		{Metric: "xmonitor_healthcheck_status", Value: statusValue, Labels: stableLabels},
+		{Metric: "xmonitor_healthcheck_latency_ms", Value: float64(time.Since(start).Milliseconds()), Labels: stableLabels},
+		{Metric: "xmonitor_healthcheck_info", Value: 1.0, Labels: infoLabels},
+	}, nil
 }

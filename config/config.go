@@ -28,6 +28,7 @@ var (
 	MetricDescriptions = map[string]string{
 		"xmonitor_healthcheck_status":                   "Whether the check through the proxy succeeded (1) or failed (0).",
 		"xmonitor_healthcheck_latency_ms":               "Latency of the check through the proxy in milliseconds (-1 on failure).",
+		"xmonitor_healthcheck_info":                     "Static info about the healthcheck target: IP returned by the check and the last error, if any.",
 		"xmonitor_mtu":                                  "MTU value for proxy interface",
 		"xmonitor_tcp_connections":                      "Number of TCP connections to the proxy server per state, from the kernel socket table.",
 		"xmonitor_tcp_connections_send_queue_bytes":     "Bytes waiting in the Send-Q of a TCP connection to the proxy server.",

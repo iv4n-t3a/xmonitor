@@ -57,7 +57,8 @@ func sendTestMessage(t *testing.T, producer *ipc.Producer, message string) {
 
 func pollTestMessage(t *testing.T, consumer *ipc.Consumer) string {
 	var message TestMessage
-	ctx, _ := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
 	require.NoError(t, consumer.PollNextMessage(&message, ctx))
 	return message.Message
 }
