@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/vishvananda/netlink"
+
 	xrayproto "github.com/lilendian0x00/xray-knife/v11/pkg/core/protocol"
 
 	"github.com/iv4n-t3a/xmonitor/pkg/proxy/client/xray/route"
@@ -97,4 +99,29 @@ func (f *fakeIPTable) Add(o route.Opts) error { return f.addErr }
 func (f *fakeIPTable) Delete(o route.Opts) error {
 	f.deleted = append(f.deleted, o)
 	return f.deleteErr
+}
+
+func TestDefaultGateway(t *testing.T) {
+	t.Run("default route with nil Dst", func(t *testing.T) {
+		gw := net.IPv4(10, 0, 0, 1)
+		got, err := defaultGateway([]netlink.Route{{Dst: nil, Gw: gw}})
+		require.NoError(t, err)
+		require.Equal(t, gw, got)
+	})
+
+	t.Run("default route with zero prefix Dst", func(t *testing.T) {
+		gw := net.IPv4(10, 201, 150, 1)
+		_, dst, err := net.ParseCIDR("0.0.0.0/0")
+		require.NoError(t, err)
+		got, err := defaultGateway([]netlink.Route{{Dst: dst, Gw: gw}})
+		require.NoError(t, err)
+		require.Equal(t, gw, got)
+	})
+
+	t.Run("no default route", func(t *testing.T) {
+		_, dst, err := net.ParseCIDR("10.0.0.0/24")
+		require.NoError(t, err)
+		_, err = defaultGateway([]netlink.Route{{Dst: dst}})
+		require.ErrorContains(t, err, "no default gateway found")
+	})
 }

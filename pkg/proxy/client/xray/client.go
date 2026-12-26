@@ -232,11 +232,27 @@ func discoverGateway() (net.IP, error) {
 		return nil, err
 	}
 
+	return defaultGateway(routes)
+}
+
+// defaultGateway returns the gateway of the first default route in routes.
+func defaultGateway(routes []netlink.Route) (net.IP, error) {
 	for _, r := range routes {
-		if r.Dst == nil && r.Gw != nil {
+		if r.Gw != nil && isDefaultRoute(r.Dst) {
 			return r.Gw, nil
 		}
 	}
 
 	return nil, fmt.Errorf("no default gateway found")
+}
+
+// isDefaultRoute reports whether dst is the default route (0.0.0.0/0 or
+// ::/0). Kernels dump the default route either without RTA_DST (Dst stays
+// nil) or with an explicit all-zeros prefix, so accept both shapes.
+func isDefaultRoute(dst *net.IPNet) bool {
+	if dst == nil {
+		return true
+	}
+	ones, bits := dst.Mask.Size()
+	return bits != 0 && ones == 0
 }
