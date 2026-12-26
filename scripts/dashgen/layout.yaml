@@ -1,8 +1,8 @@
 # XMonitor dashboard layout.
 #
 # Rows are rendered top to bottom. Each row is either:
-#   common    — one row for all proxies; series are distinguished by labels
-#   per_proxy — one row per proxy link from the subscription
+#   common    - one row for all proxies; series are distinguished by labels
+#   per_proxy - one row per proxy link from the subscription
 #
 # Panel lists: counters (how many proxies/series report `op`), statuses
 # (OK/FAIL only) and timelines (timeseries). A counter entry is either a

@@ -149,3 +149,22 @@ class TestEdgeCases(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPerProxyFallback(unittest.TestCase):
+    """The `or on()` fallback must be vector(0), never the raw metric:
+    the raw metric would leak OTHER proxies' series into a per-proxy row
+    whenever this proxy has no series (e.g. right after a restart)."""
+
+    def test_fallback_is_vector_zero_not_raw_metric(self):
+        dashboard, _ = generate()
+        exprs = [
+            t["expr"]
+            for p in dashboard["panels"]
+            for t in p.get("targets", [])
+        ]
+        per_proxy = [e for e in exprs if "proxy_address=" in e]
+        self.assertTrue(per_proxy)
+        for expr in per_proxy:
+            self.assertIn("or on() vector(0)", expr, f"expr leaks other proxies: {expr}")
+            self.assertNotRegex(expr, r"or on\(\) xmonitor_", f"expr leaks other proxies: {expr}")

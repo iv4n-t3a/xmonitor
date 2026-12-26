@@ -164,10 +164,8 @@ def row_panel(title: str, *, y: int, collapsed: bool = False) -> dict[str, Any]:
 def counter_expr(metric: str, proxy: str | None = None, op: str = "1") -> str:
     """Counter: how many (proxies | series) report `op` for the metric."""
     if proxy is not None:
-        # The `or on() {metric}` fallback keeps the panel at 0 instead of
-        # "no data" while a proxy has not produced a series yet.
         return (
-            f'count(({metric}{{proxy_address="{proxy}"}} or on() {metric}) == {op})'
+            f'count(({metric}{{proxy_address="{proxy}"}} or on() vector(0)) == {op})'
             " or on() vector(0)"
         )
     return f"count(min by (proxy_address) ({metric}) == {op}) or on() vector(0)"
@@ -179,7 +177,7 @@ def status_expr(metric: str, proxy: str | None = None) -> str:
     Per-proxy every series of the proxy must be 1; common counts how many
     proxies fail (0 failing = OK)."""
     if proxy is not None:
-        return f'min({metric}{{proxy_address="{proxy}"}} or on() {metric})'
+        return f'min({metric}{{proxy_address="{proxy}"}} or on() vector(0))'
     return f"count(min by (proxy_address) ({metric}) == 0) or on() vector(0)"
 
 
@@ -187,7 +185,7 @@ def timeline_expr(metric: str, meta: dict[str, str], proxy: str | None = None) -
     """Timeline: per-proxy filters by proxy_address, common aggregates the
     series per proxy so one line per proxy remains."""
     if proxy is not None:
-        expr = f'({metric}{{proxy_address="{proxy}"}} or on() {metric})'
+        expr = f'({metric}{{proxy_address="{proxy}"}} or on() vector(0))'
     else:
         expr = meta["agg"].format(expr=metric)
     return expr + meta["filter"]

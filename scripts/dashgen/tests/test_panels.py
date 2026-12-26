@@ -35,7 +35,7 @@ class TestExpressions(unittest.TestCase):
         self.assertEqual(
             counter_expr("xmonitor_healthcheck_status", ADDRESS),
             'count((xmonitor_healthcheck_status{proxy_address="nl.example.com:443"}'
-            " or on() xmonitor_healthcheck_status) == 1) or on() vector(0)",
+            " or on() vector(0)) == 1) or on() vector(0)",
         )
 
     def test_counter_with_custom_op(self):
@@ -54,7 +54,7 @@ class TestExpressions(unittest.TestCase):
         self.assertEqual(
             status_expr("xmonitor_healthcheck_status", ADDRESS),
             'min(xmonitor_healthcheck_status{proxy_address="nl.example.com:443"}'
-            " or on() xmonitor_healthcheck_status)",
+            " or on() vector(0))",
         )
 
     def test_timeline_common_uses_catalog_agg(self):
@@ -67,7 +67,7 @@ class TestExpressions(unittest.TestCase):
         self.assertEqual(
             timeline_expr("xmonitor_healthcheck_status", META, ADDRESS),
             '(xmonitor_healthcheck_status{proxy_address="nl.example.com:443"}'
-            " or on() xmonitor_healthcheck_status)",
+            " or on() vector(0))",
         )
 
 
