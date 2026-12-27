@@ -1,4 +1,4 @@
-name: Docker release
+name: Release
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-and-push:
+  docker:
     name: Build and push multi-arch image
     runs-on: ubuntu-latest
     permissions:
@@ -38,3 +38,31 @@ jobs:
             docker.io/${{ secrets.DOCKERHUB_USERNAME }}/xmonitor:${{ github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  binaries:
+    name: Publish binaries
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build linux/amd64
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o dist/xmonitor-linux-amd64 ./cmd/xmonitor
+
+      - name: Build linux/arm64
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o dist/xmonitor-linux-arm64 ./cmd/xmonitor
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/xmonitor-linux-*
+          generate_release_notes: true
