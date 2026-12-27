@@ -29,7 +29,7 @@ docker compose up -d
 Binary:
 
 ```bash
-make
+make # or download from releases page
 SUBSCRIPTION_URL="vless://..." sudo ./xmonitor
 ```
 

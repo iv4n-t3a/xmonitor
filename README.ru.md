@@ -30,7 +30,7 @@ docker compose up -d
 Бинарник:
 
 ```bash
-make
+make # или скачать бинарник со страницы релизов
 SUBSCRIPTION_URL="vless://..." sudo ./xmonitor
 ```
 
