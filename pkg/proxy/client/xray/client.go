@@ -21,6 +21,7 @@ import (
 	xrayknife "github.com/lilendian0x00/xray-knife/v11/pkg/core/xray"
 	"github.com/vishvananda/netlink"
 
+	"github.com/iv4n-t3a/xmonitor/config"
 	"github.com/iv4n-t3a/xmonitor/pkg/proxy/client/xray/route"
 
 	xapplog "github.com/xtls/xray-core/app/log"
@@ -123,6 +124,11 @@ func (c *Client) Connect() (err error) {
 
 		return fmt.Errorf("add TUN capture routes: %w", err)
 	}
+	if err = assignTunAddress(tunName); err != nil {
+		slog.Error("assigning TUN address failed", "error", err)
+
+		return fmt.Errorf("assign TUN address: %w", err)
+	}
 	slog.Debug("client connected")
 
 	return nil
@@ -222,6 +228,26 @@ func xRayLogLevel(h slog.Handler) xcommlog.Severity {
 	}
 
 	return xcommlog.Severity_Unknown
+}
+
+// assignTunAddress gives the TUN device an IP so the kernel can pick a
+// source for traffic routed through it.
+func assignTunAddress(name string) error {
+	link, err := netlink.LinkByName(name)
+	if err != nil {
+		return fmt.Errorf("get tun %s: %w", name, err)
+	}
+
+	addr, err := netlink.ParseAddr(config.TUNAddress)
+	if err != nil {
+		return fmt.Errorf("parse tun address: %w", err)
+	}
+
+	if err := netlink.AddrAdd(link, addr); err != nil {
+		return fmt.Errorf("add address to %s: %w", name, err)
+	}
+
+	return nil
 }
 
 // discoverGateway returns the default gateway IP of the current network
