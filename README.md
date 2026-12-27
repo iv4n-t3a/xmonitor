@@ -69,6 +69,8 @@ SUBSCRIPTION_URL="" ./xmonitor-exporter
 `SUBSCRIPTION_URL` supports subscription as:
 
 - base64 encoded list of urls
+- http(s) subscription link — fetched once at startup; the response may be a
+  plain link list or base64-wrapped (standard or URL-safe alphabet)
 
 Then scrape `http://127.0.0.1:9102/metrics`.
 

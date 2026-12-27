@@ -22,6 +22,9 @@ const (
 	IpcDialProbeTimeout = 100 * time.Millisecond
 	IpcMsgQueueSize     = 1024
 	IpcMaxMsgSize       = 1 << 20
+
+	SubscriptionMaxBodySize  = 8 << 20
+	SubscriptionFetchTimeout = 30 * time.Second
 )
 
 var (
@@ -34,7 +37,7 @@ var (
 		"xmonitor_tcp_connections_finwait1_age_seconds": "Seconds a connection to the proxy server has been stuck in FIN_WAIT1.",
 	}
 
-	HealthcheckURL = "https://api.ipify.org"
+	HealthcheckURL     = "https://api.ipify.org"
 	HealthcheckTimeout = 20 * time.Second
 
 	Nameservers = []string{"1.1.1.1", "8.8.8.8"}

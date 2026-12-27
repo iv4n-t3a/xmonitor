@@ -50,6 +50,20 @@ class TestResolveLinks(unittest.TestCase):
     def test_base64_ignores_embedded_whitespace(self):
         self.assertEqual(resolve_links("  " + b64(LINKS) + " \n "), LINKS.splitlines())
 
+    def test_base64_std_unpadded(self):
+        # VLESS alone ends with '==' in std base64; stripping it exercises pad repair
+        self.assertEqual(resolve_links(b64(VLESS).rstrip("=")), [VLESS])
+
+    def test_base64_line_wrapped(self):
+        blob = b64(LINKS)
+        wrapped = "\n".join(blob[i : i + 16] for i in range(0, len(blob), 16))
+        self.assertEqual(resolve_links(wrapped), LINKS.splitlines())
+
+    def test_http_url_with_surrounding_whitespace(self):
+        with Server(SubscriptionHandler) as server:
+            SubscriptionHandler.body = LINKS.encode()
+            self.assertEqual(resolve_links(f"  {server.url}\n"), LINKS.splitlines())
+
     def test_crlf_and_blank_lines_are_dropped(self):
         self.assertEqual(resolve_links(b64("\r\n" + VLESS + "\r\n\r\n")), [VLESS])
 
