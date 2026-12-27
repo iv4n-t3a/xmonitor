@@ -66,7 +66,7 @@ class TestSubscriptionSource(unittest.TestCase):
         ]
         self.assertEqual(
             header_titles,
-            ["Up proxies", "Down proxies", "Health", "Health latency", "MTU"],
+            ["Up proxies", "Down proxies", "Check result", "Health latency", "MTU"],
         )
 
     def test_down_proxies_counter_turns_red(self):

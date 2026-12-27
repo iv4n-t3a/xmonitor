@@ -13,16 +13,19 @@ optional `timeline_title` overrides the title of the timeline view, and
 from __future__ import annotations
 
 METRICS: dict[str, dict[str, str]] = {
-    "xmonitor_healthcheck_status": {
-        "title": "Health check",
+    "xmonitor_healthcheck_check_status": {
+        "title": "Check status",
         "unit": "none",
-        "desc": "Whether the check through the proxy succeeded (1) or failed (0).",
-        # `ip` is the egress IP reported by the ip checker, not the proxy's
-        # address; `error` explains failures when the check could not run.
-        "legend": "{{proxy_address}} ({{ip}}) {{error}}",
-        "agg": "{expr}",
+        "desc": (
+            "Result of the check through the proxy: exactly one result series "
+            "(ok, dns_error, connection_refused, network_is_unreachable, "
+            "dial_timeout, timeout, tls_handshake_error, "
+            "connection_reset_by_peer, other) is 1 per round, the rest are 0."
+        ),
+        "legend": "{{result}} ({{proxy_address}})",
+        "agg": "max by (proxy_address, result) ({expr})",
         "filter": "",
-        "timeline_title": "Health",
+        "timeline_title": "Check result",
         "style": "bars",
     },
     "xmonitor_healthcheck_latency_ms": {

@@ -21,39 +21,69 @@ from dashgen.panels import (
 )
 
 ADDRESS = "nl.example.com:443"
-META = METRICS["xmonitor_healthcheck_status"]
+META = METRICS["xmonitor_healthcheck_check_status"]
+CHECK = "xmonitor_healthcheck_check_status"
+CHECK_OK = 'xmonitor_healthcheck_check_status{result="ok"}'
 
 
 class TestExpressions(unittest.TestCase):
     def test_counter_common_counts_proxies_reporting_one(self):
         self.assertEqual(
-            counter_expr("xmonitor_healthcheck_status"),
-            "count(min by (proxy_address) (xmonitor_healthcheck_status) == 1) or on() vector(0)",
+            counter_expr(CHECK),
+            f"count(min by (proxy_address) ({CHECK}) == 1) or on() vector(0)",
         )
 
     def test_counter_per_proxy_filters_and_falls_back(self):
         self.assertEqual(
-            counter_expr("xmonitor_healthcheck_status", ADDRESS),
-            'count((xmonitor_healthcheck_status{proxy_address="nl.example.com:443"}'
+            counter_expr(CHECK, ADDRESS),
+            f'count(({CHECK}{{proxy_address="nl.example.com:443"}}'
             " or on() vector(0)) == 1) or on() vector(0)",
         )
 
     def test_counter_with_custom_op(self):
         self.assertEqual(
-            counter_expr("xmonitor_healthcheck_status", op="0"),
-            "count(min by (proxy_address) (xmonitor_healthcheck_status) == 0) or on() vector(0)",
+            counter_expr(CHECK, op="0"),
+            f"count(min by (proxy_address) ({CHECK}) == 0) or on() vector(0)",
+        )
+
+    def test_counter_common_with_inline_selector(self):
+        self.assertEqual(
+            counter_expr(CHECK_OK),
+            f'count(min by (proxy_address) ({CHECK}{{result="ok"}}) == 1)'
+            " or on() vector(0)",
+        )
+
+    def test_counter_per_proxy_merges_inline_selector_and_address(self):
+        self.assertEqual(
+            counter_expr(CHECK_OK, ADDRESS),
+            f'count(({CHECK}{{result="ok",proxy_address="nl.example.com:443"}}'
+            " or on() vector(0)) == 1) or on() vector(0)",
         )
 
     def test_status_common_counts_failing_proxies(self):
         self.assertEqual(
-            status_expr("xmonitor_healthcheck_status"),
-            "count(min by (proxy_address) (xmonitor_healthcheck_status) == 0) or on() vector(0)",
+            status_expr(CHECK),
+            f"count(min by (proxy_address) ({CHECK}) == 0) or on() vector(0)",
+        )
+
+    def test_status_common_with_inline_selector(self):
+        self.assertEqual(
+            status_expr(CHECK_OK),
+            f'count(min by (proxy_address) ({CHECK}{{result="ok"}}) == 0)'
+            " or on() vector(0)",
         )
 
     def test_status_per_proxy_min_over_series(self):
         self.assertEqual(
-            status_expr("xmonitor_healthcheck_status", ADDRESS),
-            'min(xmonitor_healthcheck_status{proxy_address="nl.example.com:443"}'
+            status_expr(CHECK, ADDRESS),
+            f'min({CHECK}{{proxy_address="nl.example.com:443"}}'
+            " or on() vector(0))",
+        )
+
+    def test_status_per_proxy_merges_inline_selector_and_address(self):
+        self.assertEqual(
+            status_expr(CHECK_OK, ADDRESS),
+            f'min({CHECK}{{result="ok",proxy_address="nl.example.com:443"}}'
             " or on() vector(0))",
         )
 
@@ -65,8 +95,15 @@ class TestExpressions(unittest.TestCase):
 
     def test_timeline_per_proxy_filters_and_falls_back(self):
         self.assertEqual(
-            timeline_expr("xmonitor_healthcheck_status", META, ADDRESS),
-            '(xmonitor_healthcheck_status{proxy_address="nl.example.com:443"}'
+            timeline_expr(CHECK, META, ADDRESS),
+            f'({CHECK}{{proxy_address="nl.example.com:443"}}'
+            " or on() vector(0))",
+        )
+
+    def test_timeline_per_proxy_with_inline_selector(self):
+        self.assertEqual(
+            timeline_expr(CHECK_OK, META, ADDRESS),
+            f'({CHECK}{{result="ok",proxy_address="nl.example.com:443"}}'
             " or on() vector(0))",
         )
 
@@ -117,27 +154,28 @@ class TestBuildPanels(unittest.TestCase):
     def test_panels_follow_kind_order(self):
         panels = build_panels(
             [Counter("xmonitor_tcp_connections")],
-            ["xmonitor_healthcheck_status"],
+            [CHECK_OK],
             ["xmonitor_mtu"],
         )
         self.assertEqual([p["type"] for p in panels], ["stat", "stat", "timeseries"])
         self.assertEqual(
-            [p["title"] for p in panels], ["TCP connections", "Health check", "MTU"]
+            [p["title"] for p in panels], ["TCP connections", "Check status", "MTU"]
         )
 
     def test_counter_title_and_op(self):
         panels = build_panels(
-            [Counter("xmonitor_healthcheck_status", title="Down proxies", op="0")],
+            [Counter(CHECK_OK, title="Down proxies", op="0")],
             [],
             [],
         )
         panel = panels[0]
         self.assertEqual(panel["title"], "Down proxies")
         self.assertIn("== 0)", panel["targets"][0]["expr"])
+        self.assertIn('{result="ok"}', panel["targets"][0]["expr"])
 
     def test_counter_custom_thresholds(self):
         panels = build_panels(
-            [Counter("xmonitor_healthcheck_status", thresholds=[
+            [Counter(CHECK_OK, thresholds=[
                 {"color": "green", "value": None},
                 {"color": "red", "value": 1},
             ])],
@@ -151,19 +189,26 @@ class TestBuildPanels(unittest.TestCase):
         ])
 
     def test_counter_default_thresholds_are_green(self):
-        panels = build_panels([Counter("xmonitor_healthcheck_status")], [], [])
+        panels = build_panels([Counter(CHECK_OK)], [], [])
         steps = panels[0]["fieldConfig"]["defaults"]["thresholds"]["steps"]
         self.assertEqual(steps, [{"color": "green", "value": None}])
 
-    def test_health_timeline_is_bars_with_ip_and_error_legend(self):
-        panels = build_panels([], [], ["xmonitor_healthcheck_status"])
+    def test_check_status_timeline_is_bars_with_result_legend(self):
+        panels = build_panels([], [], [CHECK])
         panel = panels[0]
-        self.assertEqual(panel["title"], "Health")
+        self.assertEqual(panel["title"], "Check result")
         self.assertEqual(panel["fieldConfig"]["defaults"]["custom"]["drawStyle"], "bars")
         self.assertEqual(
             panel["targets"][0]["legendFormat"],
-            "{{proxy_address}} ({{ip}}) {{error}}",
+            "{{result}} ({{proxy_address}})",
         )
+
+    def test_status_panel_with_selector_reports_no_unknown_metric(self):
+        warnings = []
+        panels = build_panels([], [CHECK_OK], [], warnings=warnings)
+        self.assertEqual(len(panels), 1)
+        self.assertEqual(warnings, [])
+        self.assertIn('{result="ok"}', panels[0]["targets"][0]["expr"])
 
     def test_unknown_metrics_are_skipped_and_reported(self):
         warnings = []
@@ -183,8 +228,8 @@ class TestBuildPanels(unittest.TestCase):
         self.assertIn('proxy_address="nl.example.com:443"', panels[0]["targets"][0]["expr"])
 
     def test_common_and_per_proxy_exprs_differ(self):
-        common = build_panels([], ["xmonitor_healthcheck_status"], [])[0]
-        per_proxy = build_panels([], ["xmonitor_healthcheck_status"], [], proxy=ADDRESS)[0]
+        common = build_panels([], [CHECK_OK], [])[0]
+        per_proxy = build_panels([], [CHECK_OK], [], proxy=ADDRESS)[0]
         self.assertNotEqual(
             common["targets"][0]["expr"], per_proxy["targets"][0]["expr"]
         )

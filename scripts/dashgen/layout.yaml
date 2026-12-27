@@ -8,7 +8,9 @@
 # (OK/FAIL only) and timelines (timeseries). A counter entry is either a
 # metric name or a mapping with `metric`, optional `title`, optional `op`
 # and optional `thresholds` (a list of `{color, value?}` Grafana steps).
-# Unknown metric names are skipped with a warning.
+# A metric entry may carry an inline label selector, e.g.
+# xmonitor_healthcheck_check_status{result="ok"}. Unknown metric names are
+# skipped with a warning.
 
 title: XMonitor
 
@@ -17,9 +19,9 @@ rows:
     type: common
     name: Overview
     counters:
-      - metric: xmonitor_healthcheck_status
+      - metric: 'xmonitor_healthcheck_check_status{result="ok"}'
         title: Up proxies
-      - metric: xmonitor_healthcheck_status
+      - metric: 'xmonitor_healthcheck_check_status{result="ok"}'
         title: Down proxies
         op: 0
         thresholds:
@@ -27,7 +29,7 @@ rows:
           - color: red
             value: 1
     timelines:
-      - xmonitor_healthcheck_status
+      - 'xmonitor_healthcheck_check_status{result="ok"}'
       - xmonitor_healthcheck_latency_ms
       - xmonitor_mtu
 
@@ -36,9 +38,9 @@ rows:
     name: Proxy
     collapsed: true
     statuses:
-      - xmonitor_healthcheck_status
+      - 'xmonitor_healthcheck_check_status{result="ok"}'
     timelines:
-      - xmonitor_healthcheck_status
+      - xmonitor_healthcheck_check_status
       - xmonitor_healthcheck_latency_ms
       - xmonitor_mtu
       - xmonitor_tcp_connections_finwait1_age_seconds

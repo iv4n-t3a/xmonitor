@@ -63,7 +63,10 @@ Each row lists panels of three kinds: `counters` (how many proxies/series
 report `op`, default 1), `statuses` (OK/FAIL only) and `timelines`
 (timeseries). A counter entry is either a metric name or a mapping with
 `metric`, optional `title`, optional `op` and optional `thresholds` (a
-list of `{color, value?}` Grafana steps). Unknown metric names are
+list of `{color, value?}` Grafana steps). Any metric entry may carry an
+inline label selector — e.g. `xmonitor_healthcheck_check_status{result="ok"}`
+— which is merged with the per-proxy `proxy_address` filter; the bare name
+is still looked up in the metric catalog. Unknown metric names are
 skipped with a warning.
 
 ## Development

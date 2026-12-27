@@ -17,9 +17,9 @@ Example:
         type: common
         name: Overview
         counters:
-          - metric: xmonitor_healthcheck_status
+          - metric: xmonitor_healthcheck_check_status{result="ok"}
             title: Up proxies
-          - metric: xmonitor_healthcheck_status
+          - metric: xmonitor_healthcheck_check_status{result="ok"}
             title: Down proxies
             op: 0
         timelines: [xmonitor_healthcheck_latency_ms, xmonitor_mtu]
@@ -27,7 +27,7 @@ Example:
         type: per_proxy
         name: Proxy
         collapsed: true
-        statuses: [xmonitor_healthcheck_status]
+        statuses: [xmonitor_healthcheck_check_status{result="ok"}]
         timelines:
           - xmonitor_tcp_connections_send_queue_bytes
 """
@@ -54,6 +54,7 @@ class LayoutError(Exception):
 class Counter:
     """A counter panel: how many (proxies | series) report `op` for a metric.
 
+    `metric` may carry an inline label selector, e.g. `metric{result="ok"}`.
     `title` overrides the metric's catalog title; `op` is the value the
     series are compared to (default "1"); `thresholds` replaces the panel's
     default single-green threshold (a list of `{color, value?}` Grafana
@@ -92,9 +93,12 @@ DEFAULT_LAYOUT: dict[str, Any] = {
             "name": "Overview",
             "type": "common",
             "counters": [
-                {"metric": "xmonitor_healthcheck_status", "title": "Up proxies"},
                 {
-                    "metric": "xmonitor_healthcheck_status",
+                    "metric": 'xmonitor_healthcheck_check_status{result="ok"}',
+                    "title": "Up proxies",
+                },
+                {
+                    "metric": 'xmonitor_healthcheck_check_status{result="ok"}',
                     "title": "Down proxies",
                     "op": "0",
                     "thresholds": [
@@ -104,7 +108,7 @@ DEFAULT_LAYOUT: dict[str, Any] = {
                 },
             ],
             "timelines": [
-                "xmonitor_healthcheck_status",
+                'xmonitor_healthcheck_check_status{result="ok"}',
                 "xmonitor_healthcheck_latency_ms",
                 "xmonitor_mtu",
             ],
@@ -113,9 +117,9 @@ DEFAULT_LAYOUT: dict[str, Any] = {
             "name": "Proxy",
             "type": "per_proxy",
             "collapsed": True,
-            "statuses": ["xmonitor_healthcheck_status"],
+            "statuses": ['xmonitor_healthcheck_check_status{result="ok"}'],
             "timelines": [
-                "xmonitor_healthcheck_status",
+                "xmonitor_healthcheck_check_status",
                 "xmonitor_healthcheck_latency_ms",
                 "xmonitor_mtu",
                 "xmonitor_tcp_connections_finwait1_age_seconds",
@@ -289,7 +293,8 @@ def _parse_thresholds(value: Any, row_name: str, source: str) -> list[dict[str, 
 
 
 def _metric_list(value: Any, row_name: str, source: str) -> list[str]:
-    """A metric field is a list of names; a single name is accepted too."""
+    """A metric field is a list of names (each may carry an inline label
+    selector); a single name is accepted too."""
     if value is None:
         return []
     if isinstance(value, str):

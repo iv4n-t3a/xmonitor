@@ -22,7 +22,7 @@ VALID_LAYOUT = {
         {
             "name": "Status",
             "type": "common",
-            "statuses": ["xmonitor_healthcheck_status"],
+            "statuses": ['xmonitor_healthcheck_check_status{result="ok"}'],
             "timelines": ["xmonitor_healthcheck_latency_ms"],
         },
         {
@@ -57,7 +57,9 @@ class TestParseLayout(unittest.TestCase):
         self.assertEqual(layout.rows[0].type, "common")
         self.assertEqual(layout.rows[1].type, "per_proxy")
         self.assertTrue(layout.rows[1].collapsed)
-        self.assertEqual(layout.rows[0].statuses, ["xmonitor_healthcheck_status"])
+        self.assertEqual(
+            layout.rows[0].statuses, ['xmonitor_healthcheck_check_status{result="ok"}']
+        )
         self.assertEqual(
             layout.rows[1].counters, [Counter(metric="xmonitor_tcp_connections")]
         )
@@ -123,12 +125,16 @@ class TestParseCounters(unittest.TestCase):
             "rows": [{
                 "name": "a",
                 "counters": [
-                    {"metric": "xmonitor_healthcheck_status", "title": "Down proxies", "op": 0},
+                    {
+                        "metric": 'xmonitor_healthcheck_check_status{result="ok"}',
+                        "title": "Down proxies",
+                        "op": 0,
+                    },
                 ],
             }],
         })
         counter = layout.rows[0].counters[0]
-        self.assertEqual(counter.metric, "xmonitor_healthcheck_status")
+        self.assertEqual(counter.metric, 'xmonitor_healthcheck_check_status{result="ok"}')
         self.assertEqual(counter.title, "Down proxies")
         self.assertEqual(counter.op, "0")  # numeric op is stringified
 

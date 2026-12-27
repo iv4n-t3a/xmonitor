@@ -161,31 +161,56 @@ def row_panel(title: str, *, y: int, collapsed: bool = False) -> dict[str, Any]:
 # `proxy` is the proxy_address label value a per-proxy row filters on; None
 # means the panel shows all proxies at once.
 
+def split_selector(metric: str) -> tuple[str, str]:
+    """Splits a metric entry into its bare name and an optional inline
+    selector: 'metric{result="ok"}' -> ('metric', 'result="ok"')."""
+    if "{" not in metric:
+        return metric, ""
+    name, _, selector = metric.partition("{")
+    return name, selector.rstrip("}").strip()
+
+
+def _with_proxy_selector(name: str, selector: str, proxy: str) -> str:
+    """One selector block matching both the inline labels and proxy_address."""
+    address = f'proxy_address="{proxy}"'
+    if selector:
+        return f"{name}{{{selector},{address}}}"
+    return f"{name}{{{address}}}"
+
+
 def counter_expr(metric: str, proxy: str | None = None, op: str = "1") -> str:
     """Counter: how many (proxies | series) report `op` for the metric."""
+    name, selector = split_selector(metric)
+    selector_block = f"{{{selector}}}" if selector else ""
     if proxy is not None:
+        series = _with_proxy_selector(name, selector, proxy)
         return (
-            f'count(({metric}{{proxy_address="{proxy}"}} or on() vector(0)) == {op})'
+            f"count(({series} or on() vector(0)) == {op})"
             " or on() vector(0)"
         )
-    return f"count(min by (proxy_address) ({metric}) == {op}) or on() vector(0)"
+    return f"count(min by (proxy_address) ({name}{selector_block}) == {op}) or on() vector(0)"
 
 
 def status_expr(metric: str, proxy: str | None = None) -> str:
     """Status: OK/FAIL from the metric's 1/0 values.
 
-    Per-proxy every series of the proxy must be 1; common counts how many
-    proxies fail (0 failing = OK)."""
+    Per-proxy every selected series of the proxy must be 1; common counts
+    how many proxies fail (0 failing = OK). `metric` may carry an inline
+    label selector, which is merged with the proxy_address filter."""
+    name, selector = split_selector(metric)
+    selector_block = f"{{{selector}}}" if selector else ""
     if proxy is not None:
-        return f'min({metric}{{proxy_address="{proxy}"}} or on() vector(0))'
-    return f"count(min by (proxy_address) ({metric}) == 0) or on() vector(0)"
+        series = _with_proxy_selector(name, selector, proxy)
+        return f"min({series} or on() vector(0))"
+    return f"count(min by (proxy_address) ({name}{selector_block}) == 0) or on() vector(0)"
 
 
 def timeline_expr(metric: str, meta: dict[str, str], proxy: str | None = None) -> str:
     """Timeline: per-proxy filters by proxy_address, common aggregates the
     series per proxy so one line per proxy remains."""
+    name, selector = split_selector(metric)
     if proxy is not None:
-        expr = f'({metric}{{proxy_address="{proxy}"}} or on() vector(0))'
+        expr = f"({_with_proxy_selector(name, selector, proxy)} or on() vector(0))"
     else:
         expr = meta["agg"].format(expr=metric)
     return expr + meta["filter"]
@@ -239,7 +264,8 @@ def build_panels(
     panels: list[dict[str, Any]] = []
 
     for counter in counters:
-        meta = metric_meta(counter.metric)
+        name, _ = split_selector(counter.metric)
+        meta = metric_meta(name)
         if meta is None:
             _warn_unknown(warnings, context, counter.metric)
             continue
@@ -255,14 +281,16 @@ def build_panels(
         )
 
     for metric in statuses:
-        meta = metric_meta(metric)
+        name, _ = split_selector(metric)
+        meta = metric_meta(name)
         if meta is None:
             _warn_unknown(warnings, context, metric)
             continue
         panels.append(_status_panel(metric, meta, proxy))
 
     for metric in timelines:
-        meta = metric_meta(metric)
+        name, _ = split_selector(metric)
+        meta = metric_meta(name)
         if meta is None:
             _warn_unknown(warnings, context, metric)
             continue

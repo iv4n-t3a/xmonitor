@@ -19,7 +19,7 @@ LAYOUT = parse_layout({
         {
             "name": "Status",
             "type": "common",
-            "statuses": ["xmonitor_healthcheck_status"],
+            "statuses": ['xmonitor_healthcheck_check_status{result="ok"}'],
             "timelines": ["xmonitor_healthcheck_latency_ms"],
         },
         {
@@ -77,10 +77,11 @@ class TestStructure(unittest.TestCase):
             t["expr"]
             for p in dashboard["panels"]
             for t in p.get("targets", [])
-            if p.get("title") == "Health check"
+            if p.get("title") == "Check status"
         ]
         self.assertEqual(len(status_exprs), 1)
         self.assertNotIn("proxy_address=", status_exprs[0])
+        self.assertIn('{result="ok"}', status_exprs[0])
 
     def test_ids_are_sequential(self):
         dashboard, _ = generate()

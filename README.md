@@ -101,8 +101,8 @@ All proxy-scoped metrics carry the base labels
 
 | Metric | Labels (beyond base) | Meaning |
 |---|---|---|
-| `xmonitor_healthcheck_status` | `target` | 1 if the check through the proxy succeeded, 0 otherwise |
-| `xmonitor_healthcheck_latency_ms` | `target` | Check latency in milliseconds; `-1` on failure |
+| `xmonitor_healthcheck_check_status` | `result` | Result of the check through the proxy; `result` is one of `ok`, `dns_error`, `connection_refused`, `network_is_unreachable`, `dial_timeout`, `timeout`, `tls_handshake_error`, `connection_reset_by_peer`, `other`; the active result is `1`, the rest `0` |
+| `xmonitor_healthcheck_latency_ms` | `target` | Check latency in milliseconds |
 | `xmonitor_mtu` | `target` | MTU through proxy |
 | `xmonitor_tcp_connections` | `state` | Connections towards the proxy server per TCP state |
 | `xmonitor_tcp_connections_send_queue_bytes` | `state`, `local`, `remote` | Send-Q per connection; persistently > 0 on `ESTABLISHED` suggests a middlebox is dropping packets |

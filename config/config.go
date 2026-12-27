@@ -26,9 +26,8 @@ const (
 
 var (
 	MetricDescriptions = map[string]string{
-		"xmonitor_healthcheck_status":                   "Whether the check through the proxy succeeded (1) or failed (0).",
-		"xmonitor_healthcheck_latency_ms":               "Latency of the check through the proxy in milliseconds (-1 on failure).",
-		"xmonitor_healthcheck_info":                     "Static info about the healthcheck target: IP returned by the check and the last error, if any.",
+		"xmonitor_healthcheck_check_status":             "Result of the check through the proxy. Exactly one of the result series (ok, dns_error, connection_refused, network_is_unreachable, dial_timeout, timeout, tls_handshake_error, connection_reset_by_peer, other) is 1 per collection round; the rest are 0.",
+		"xmonitor_healthcheck_latency_ms":               "Latency of the check through the proxy in milliseconds.",
 		"xmonitor_mtu":                                  "MTU value for proxy interface",
 		"xmonitor_tcp_connections":                      "Number of TCP connections to the proxy server per state, from the kernel socket table.",
 		"xmonitor_tcp_connections_send_queue_bytes":     "Bytes waiting in the Send-Q of a TCP connection to the proxy server.",
@@ -36,6 +35,7 @@ var (
 	}
 
 	HealthcheckURL = "https://api.ipify.org"
+	HealthcheckTimeout = 20 * time.Second
 
 	Nameservers = []string{"1.1.1.1", "8.8.8.8"}
 
