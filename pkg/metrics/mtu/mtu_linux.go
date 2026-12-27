@@ -131,11 +131,19 @@ func pingOnce(conn net.PacketConn, ctx context.Context, dst net.IP, size int) er
 			return err
 		}
 
-		hdr, err := ipv4.ParseHeader(buf[:n])
-		if err != nil || hdr.Len > n {
-			continue
+		// On Linux, a SOCK_RAW socket bound to IPPROTO_ICMP delivers ICMP
+		// messages without the IPv4 header (the kernel strips it before raw
+		// delivery). Accept both shapes: strip the header when one is
+		// present, parse the ICMP message directly otherwise.
+		payload := buf[:n]
+		if payload[0]>>4 == 4 {
+			hdr, err := ipv4.ParseHeader(payload)
+			if err != nil || hdr.Len > n {
+				continue
+			}
+			payload = payload[hdr.Len:]
 		}
-		reply, err := icmp.ParseMessage(ianaProtocolICMP, buf[hdr.Len:n])
+		reply, err := icmp.ParseMessage(ianaProtocolICMP, payload)
 		if err != nil {
 			continue
 		}
