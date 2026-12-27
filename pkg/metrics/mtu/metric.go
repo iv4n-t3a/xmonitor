@@ -14,7 +14,7 @@ func NewMetric() *Metric {
 }
 
 func (c *Metric) Collect(ctx context.Context) ([]metrics.Sample, error) {
-	mtu, err := findMTU(ctx, config.MTUProbeTarget, config.MTUCheckedSizes, config.MTUProbeAttempts, config.MTUProbeTimeout)
+	mtu, err := findMTU(ctx, config.MTUProbeTarget, config.MTUProbeMin, config.MTUProbeMax, config.MTUProbeAttempts, config.MTUProbeTimeout)
 
 	if err != nil {
 		return nil, err

@@ -8,13 +8,14 @@ import (
 	"log/slog"
 	"net"
 	"os"
-	"slices"
 	"syscall"
 	"time"
 
 	"golang.org/x/net/icmp"
 	"golang.org/x/net/ipv4"
 	"golang.org/x/sys/unix"
+
+	"github.com/iv4n-t3a/xmonitor/pkg/utils"
 )
 
 const (
@@ -31,7 +32,7 @@ const (
 	defaultEchoTimeout = 2 * time.Second
 )
 
-func findMTU(ctx context.Context, target string, sizes []int, attempts int, timeout time.Duration) (int, error) {
+func findMTU(ctx context.Context, target string, min, max, attempts int, timeout time.Duration) (int, error) {
 	if attempts < 1 {
 		attempts = 1
 	}
@@ -47,28 +48,22 @@ func findMTU(ctx context.Context, target string, sizes []int, attempts int, time
 	}
 	defer conn.Close()
 
-	slices.Sort(sizes)
-
-	for _, size := range sizes {
-		passed := false
+	probe := func(size int) bool {
 		for attempt := range attempts {
 			attemptCtx, cancel := context.WithTimeout(ctx, timeout)
 			err := pingOnce(conn, attemptCtx, dst, size)
 			cancel()
 			if err == nil {
-				passed = true
-				break
-			} else {
-				slog.Info("Mtu test failed", "mtu", size, "attempt", attempt, "error", err)
+				return true
 			}
+
+			slog.Info("Mtu test failed", "mtu", size, "attempt", attempt, "error", err)
 		}
 
-		if !passed {
-			return size, nil
-		}
+		return false
 	}
 
-	return sizes[len(sizes)-1], nil
+	return utils.Binsearch(probe, min, max), nil
 }
 
 func createIcmpSocketWithDisabledFragmentation() (net.PacketConn, error) {
