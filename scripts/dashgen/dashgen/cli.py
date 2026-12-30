@@ -59,6 +59,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Grafana service-account token (default: $GRAFANA_TOKEN)",
     )
     parser.add_argument(
+        "--datasource",
+        default="Prometheus",
+        help="name of the Prometheus datasource in Grafana, resolved via the "
+             "API on --upload (default: Prometheus)",
+    )
+    parser.add_argument(
+        "--datasource-uid",
+        help="uid of the Prometheus datasource in Grafana; overrides the "
+             "--datasource name lookup on --upload",
+    )
+    parser.add_argument(
         "--title",
         help="dashboard title (default: from the layout)",
     )
@@ -144,7 +155,11 @@ def _upload(dashboard: dict[str, Any], args: argparse.Namespace) -> int:
         return 1
 
     try:
-        result = GrafanaClient(url, token).upload(dashboard)
+        result = GrafanaClient(url, token).upload(
+            dashboard,
+            datasource_name=args.datasource,
+            datasource_uid=args.datasource_uid or None,
+        )
     except GrafanaError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1

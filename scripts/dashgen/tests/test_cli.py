@@ -34,6 +34,14 @@ def run(argv, env):
 
 class GrafanaHandler(QuietHandler):
     captured = []
+    datasources = b'[{"uid": "ds-123", "name": "prometheus", "type": "prometheus"}]'
+
+    def do_GET(self):
+        type(self).captured.append((self.path, dict(self.headers), b""))
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(type(self).datasources)
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
@@ -175,6 +183,7 @@ class TestOutput(unittest.TestCase):
 class TestUpload(unittest.TestCase):
     def setUp(self):
         GrafanaHandler.captured = []
+        GrafanaHandler.datasources = b'[{"uid": "ds-123", "name": "prometheus", "type": "prometheus"}]'
 
     def test_upload_uses_env_credentials(self):
         with Server(GrafanaHandler) as server:
@@ -189,9 +198,14 @@ class TestUpload(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(out, "")
         self.assertIn("uploaded", err)
-        path, headers, _ = GrafanaHandler.captured[0]
-        self.assertEqual(path, "/api/dashboards/db")
-        self.assertEqual(headers["Authorization"], "Bearer token-from-env")
+        # datasource lookup first, then the dashboard POST — both authenticated
+        self.assertEqual(
+            [(p, h["Authorization"]) for p, h, _ in GrafanaHandler.captured],
+            [
+                ("/api/datasources", "Bearer token-from-env"),
+                ("/api/dashboards/db", "Bearer token-from-env"),
+            ],
+        )
 
     def test_upload_flags_win_over_env(self):
         with Server(GrafanaHandler) as server:
@@ -204,8 +218,11 @@ class TestUpload(unittest.TestCase):
                 },
             )
         self.assertEqual(code, 0)
+        for _, headers, _ in GrafanaHandler.captured:
+            self.assertEqual(headers["Authorization"], "Bearer flag-token")
         self.assertEqual(
-            GrafanaHandler.captured[0][1]["Authorization"], "Bearer flag-token"
+            [p for p, _, _ in GrafanaHandler.captured],
+            ["/api/datasources", "/api/dashboards/db"],
         )
 
     def test_upload_without_credentials_fails(self):
@@ -215,6 +232,31 @@ class TestUpload(unittest.TestCase):
         )
         self.assertEqual(code, 1)
         self.assertIn("GRAFANA_URL", err)
+
+    def test_upload_datasource_uid_flag(self):
+        GrafanaHandler.datasources = (
+            b'[{"uid": "ds-aaa", "name": "prometheus", "type": "prometheus"},'
+            b' {"uid": "ds-bbb", "name": "prometheus", "type": "prometheus"}]'
+        )
+        with Server(GrafanaHandler) as server:
+            code, _, err = run(
+                ["--upload", "--datasource-uid", "ds-bbb"],
+                {
+                    "SUBSCRIPTION_URL": SUBSCRIPTION,
+                    "GRAFANA_URL": server.url,
+                    "GRAFANA_TOKEN": "t",
+                },
+            )
+
+        self.assertEqual(code, 0)
+        self.assertIn("uploaded", err)
+        posted = json.loads(GrafanaHandler.captured[1][2])["dashboard"]
+        ds_uids = {
+            t["datasource"]["uid"]
+            for p in posted["panels"]
+            for t in p.get("targets", [])
+        }
+        self.assertEqual(ds_uids, {"ds-bbb"})
 
     def test_upload_unreachable_grafana(self):
         with Server(GrafanaHandler) as server:
